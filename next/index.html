@@ -90,6 +90,34 @@ table.px{width:100%;border-collapse:collapse;font-size:13px}.px th,.px td{paddin
 .sync{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}.sync i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}.sync.busy i{background:var(--sand);animation:pu 1s infinite}.sync.err i{background:var(--bad)}@keyframes pu{50%{opacity:.3}}
 .notes{padding:6px 16px 12px}.nt{border-left:3px solid var(--sand);padding:4px 10px;margin:6px 0;font-size:13px;background:var(--bg);border-radius:0 8px 8px 0}.nt small{color:var(--mute);display:block}.nt.mine{border-color:var(--accent)}
 .loginerr{color:var(--bad);font-size:13px;min-height:18px}
+.mrow{display:grid;grid-template-columns:30px 1fr;gap:0 10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:10px 4px;border-bottom:1px solid var(--line)}.mrow svg{width:22px;height:22px;color:var(--accent);grid-row:1/3}.mrow b{font-weight:600}.mrow small{color:var(--mute);font-size:12px}.mrow.on b{color:var(--accent)}
+.mh{font-size:11px;letter-spacing:.12em;color:var(--mute);margin:14px 4px 0}.mh:first-child{margin-top:2px}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.mgrid button{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 4px;font-size:14px}
+.strip{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mute);padding:0 2px}
+.nav .grp{display:none}
+.app.dm .nav{overflow:auto}.app.dm .nav .grp{display:block;font-size:11px;color:var(--mute);letter-spacing:.12em;margin:12px 14px 2px}
+.app.dm .nav .acctbox{margin:14px 4px 0;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);display:grid;gap:6px;font-size:13px}
+.app.dm .nav .acctbox button{height:auto;flex:none;flex-direction:row;justify-content:center;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:13px}
+@media(max-width:899px){.seg{display:none}}
+.app.pm main{gap:10px;padding:10px 12px calc(var(--nav) + 22px)}.app.pm .card{padding:13px;border-radius:18px}.app.pm .row{padding:10px 14px}
+.app.pm .hero .amt{font-size:30px}.app.pm .dn{width:92px;height:92px}.app.pm header.top{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px}.app.pm .nav button{font-size:11px}
+details.wnote summary{cursor:pointer;color:var(--ink)}
+
+/* v8 spacing */
+.dpad{padding:16px 18px 20px;display:grid;gap:12px}
+.dpad .fld{margin:0!important;gap:6px}.dpad .sec{margin:4px -18px 0}.dpad .f{margin:0!important}.dpad .wctl{margin:6px 0 0!important}.dpad .note{padding:0}
+.dpad .card{box-shadow:none;background:var(--bg);border-radius:14px}
+.dpad .pe-chip{margin:2px 6px 2px 0}
+.app.dm{grid-template-columns:208px 500px minmax(0,1fr)}
+.app.dm header.top{padding-left:24px;padding-right:24px}
+.app.dm main{padding:18px 18px 48px;gap:14px}
+.app.dm aside{margin:18px 24px 20px 4px}
+.app.dm .card{padding:18px 20px}
+.app.dm .nav{padding:16px 14px}
+.app.dm .dh{padding:16px 20px}
+.app.dm .kv,.app.dm .ct,.app.dm .calc,.app.dm .note,.app.dm .sec{padding-left:20px;padding-right:20px}
+.app.dm .dpad .sec{padding-left:20px;padding-right:20px}
+@media(max-width:1100px){.app.dm{grid-template-columns:172px 420px minmax(0,1fr)}.app.dm main{padding:16px 12px 40px}}
 </style></head><body>
 <div class="app pm" id="app">
 <header class="top"><div class="brand"><span class="mark">尚合雅</span><div><div class="brand-n">Shang He Ya<span class="demotag">測試版</span></div><h1 id="pt">分潤與訂單查詢</h1></div></div><div class="seg" id="mode" aria-label="切換版面"><button data-mode="pm">手機</button><button data-mode="dm">電腦</button></div></header>
@@ -170,6 +198,7 @@ const toast=t=>{const d=document.createElement("div");d.className="toast";d.text
 const PERM=[["看全部訂單","✓","只看自己經手的"],["看全部分潤與領款人","✓",()=>CFG.seeNames?"只看自己訂單的分潤（可看領款人）":"只看自己訂單的分潤金額（不看領款人）"],["已實現／未實現錢包與個人分潤紀錄","✓",()=>CFG.seeNames?"✓ 只看自己訂單的（唯讀）":"只看合計（不看領款人）"],["標記已匯款／暫不發放","✓","—"],["在系統建立／調整關係鏈（新增人員、換介紹人、下單帳戶）","✓","—"],["決定錢包是否對本人顯示","✓","—"],["匯入訂單資料","✓","—"],["基本設定（比例、發放時間）","✓","—"],["帳號與權限管理","✓","—"]];
 IC.people='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.5 14.2c2.6-.2 4.5 1.4 4.5 4"/></svg>';
 IC.log='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>';
+IC.more='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 IC.wallet='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5z"/><circle cx="15.5" cy="13.5" r="1.2"/></svg>';
 function loginView(){
  if(S.boot)return '<div class="lg0"><div class="card"><h2>連線中…</h2><p class="cap">正在從雲端讀取資料。</p></div></div>';
@@ -264,7 +293,7 @@ function walletView(){
  const it=[{v:T.real,c:"var(--accent)",l:"已實現錢包",s:yen(T.real),t:"已實現 "+yen(T.real)},{v:T.fut,c:"var(--sage)",l:"未實現錢包",s:yen(T.fut),t:"未實現 "+yen(T.fut)},{v:T.gotNow,c:"var(--ok)",l:"本月已匯款",s:yen(T.gotNow),t:"本月已匯款 "+yen(T.gotNow)}];
  let h=`<section class="card hero"><div><div class="lb">${adm?"全部":"我的訂單"} · 已實現錢包（${mo} 月可領）</div><div class="amt">${yen(T.real)}</div><div class="sub">${P.filter(x=>x.w.real>0).length} 位待領${T.est?"・另有 "+yen(T.est)+" 還沒完成（預計）":""}</div></div>${donut(it,P.filter(x=>x.w.real>0).length,"位待領")}</section>`;
  h+=`<div class="tiles wl"><div class="tile"><span class="t"><i class="d" style="background:var(--accent)"></i>已實現</span><b>${yen(T.real)}</b><small>${mo} 月可領</small></div><div class="tile"><span class="t"><i class="d" style="background:var(--sage)"></i>未實現</span><b>${yen(T.fut)}</b><small>${mo+1>12?1:mo+1} 月起發</small></div><div class="tile"><span class="t"><i class="d" style="background:var(--ok)"></i>已匯款</span><b>${yen(T.gotNow)}</b><small>${mo} 月</small></div></div>`;
- h+=`<div class="card wnote"><b>已實現錢包</b>：合約已完成，發放月到了（${mo} 月）、這個月可以領的錢。沒匯出去的，自動算進下個月。<br><b>未實現錢包</b>：已完成，但發放月還沒到（例如 ${mo} 月完成的，下個月才發）。<br>還沒完成的合約只算「預計」，不進錢包。${T.fut?"":"<br>目前資料只到 11/30，還沒有 12 月完成的合約；匯入新的訂單資料後，12 月完成的會進未實現錢包。"}<button class="btn" data-rules="1" style="margin-top:6px">完整計算規則</button></div>`;
+ h+=`<details class="card wnote"><summary><b>已實現／未實現怎麼分？</b></summary><div style="margin-top:6px"><b>已實現錢包</b>：合約已完成，發放月到了（${mo} 月）、這個月可以領的錢。沒匯出去的，自動算進下個月。<br><b>未實現錢包</b>：已完成，但發放月還沒到（例如 ${mo} 月完成的，下個月才發）。<br>還沒完成的合約只算「預計」，不進錢包。${T.fut?"":"<br>目前資料只到 11/30，還沒有 12 月完成的合約；匯入新的訂單資料後，12 月完成的會進未實現錢包。"}<button class="btn" data-rules="1" style="margin-top:6px">完整計算規則</button></div></details>`;
  if(!canNames()){return h+'<p class="cap">目前設定為業務端不顯示領款人，這裡只看到合計。</p>'}
  let gl=P.filter(x=>x.w.real+x.w.gotNow+x.w.fut>0);
  if(adm){h+='<div class="chips" style="margin-top:4px">'+[["all","全部"],["todo","待發放"],["paid","已匯款"],["hold","暫不發放"]].map(x=>`<button class="chip ${S.wf===x[0]?"on":""}" data-wf="${x[0]}">${x[1]}<small>${cnt(x[0])}</small></button>`).join("")+"</div>";
@@ -315,7 +344,7 @@ function peopleView(){
  return h}
 function formStep(){const d=S.pd,p=d.isNew?null:people[d.id],oc=orders.filter(o=>o.orderer===d.id).length,dn=Object.values(people).filter(x=>x.up===d.id).length;
  const ups=[...Object.entries(SALESMAP).map(([id])=>upText(id)),...Object.values(people).filter(x=>x.id!==d.id).map(x=>upText(x.id))];
- let h=`<p class="cap">${d.isNew?"新增人員，編號自動給下一號。":"編號不會變，改身分也一樣。"}${d.isNew?"":` 他下的訂單 ${oc} 張，下線 ${dn} 人。`}</p>
+ let h=`<div class="dpad"><p class="cap">${d.isNew?"新增人員，編號自動給下一號。":"編號不會變，改身分也一樣。"}${d.isNew?"":` 他下的訂單 ${oc} 張，下線 ${dn} 人。`}</p>
  <label class="fld">編號<input value="${d.id}" disabled></label>
  <label class="fld" style="margin-top:8px">姓名<input id="pname" value="${esc(d.name)}" placeholder="跟 LG 合約上的名字一樣"></label>
  <label class="fld" style="margin-top:8px">身分<select id="prole">${ROLES.map(r=>`<option ${r===d.role?"selected":""}>${r}</option>`).join("")}</select></label>
@@ -324,7 +353,7 @@ function formStep(){const d=S.pd,p=d.isNew?null:people[d.id],oc=orders.filter(o=
  <div class="sec">下單帳戶（別人用他的名義下單，算他本人）</div><div>${d.accs.map(k=>`<span class="pe-chip">${esc(k)}<button data-pacc-del="${esc(k)}" aria-label="移除">×</button></span>`).join("")||'<span class="cap">沒有</span>'}</div>
  <div class="f" style="margin-top:6px"><input id="pacc" placeholder="LG 合約上的下單人姓名"><button class="btn" data-pacc-add="1">加入</button></div>
  ${d.err?`<div class="note" style="margin-top:10px">⚠ ${esc(d.err)}</div>`:""}
- <div class="wctl" style="margin-top:12px"><button class="btn pri" data-psave="1">看影響並儲存</button><button class="btn" data-pcancel="1">取消</button></div>`;
+ <div class="wctl" style="margin-top:12px"><button class="btn pri" data-psave="1">看影響並儲存</button><button class="btn" data-pcancel="1">取消</button></div></div>`;
  openD(d.isNew?"新增人員":d.name,h)}
 function readForm(){const d=S.pd;if(!$("#pname"))return;d.name=$("#pname").value.trim();d.role=$("#prole").value;d.pay=$("#ppay").value;const v=$("#pup").value.trim(),m=v.match(/(S\d\d|P\d{4})/);d.upRaw=v;d.up=m?m[1]:""}
 function checkDraft(d){if(!d.name)return"請填姓名";if(d.upRaw&&!d.up)return"介紹人請從清單選（或留空）";if(d.up&&!SALESMAP[d.up]&&!people[d.up])return"找不到這位介紹人";if(d.up===d.id)return"介紹人不能是自己";
@@ -344,10 +373,10 @@ function diffText(d){const o=people[d.id];if(!o)return[`新增 ${d.name}（${d.r
 function previewStep(){const d=S.pd,df=diffText(d);
  if(!df.length){d.err="沒有改任何東西";formStep();return}
  const im=impactDraft(d,d.eff,d.effDate),dupN=(byname[norm(d.name)]||[]).filter(p=>p.id!==d.id).length;
- let h=`<div class="card"><h3>這次改了什麼</h3><ul class="pe-sum">${df.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${dupN?`<div class="note">⚠ 已經有 ${dupN} 位同名的人，下單人比對會改用電話分；分不出來會「待確認、暫不計分潤」。</div>`:""}</div>
+ let h=`<div class="dpad"><div class="card"><h3>這次改了什麼</h3><ul class="pe-sum">${df.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${dupN?`<div class="note">⚠ 已經有 ${dupN} 位同名的人，下單人比對會改用電話分；分不出來會「待確認、暫不計分潤」。</div>`:""}</div>
  <div class="card"><h3>對分潤的影響</h3>${im.n?`<ul class="pe-sum"><li>受影響訂單：<b>${im.n} 張</b></li><li>分潤合計：<b>${im.d>=0?"+":"−"}${yen(Math.abs(im.d))}</b></li><li>${+NOW_PAY.slice(5)} 月要付：<b>${im.dn>=0?"+":"−"}${yen(Math.abs(im.dn))}</b></li>${im.nm?`<li>新對上下單人的訂單：<b>${im.nm} 張</b>（原本找不到）</li>`:""}</ul>`:'<p class="cap">不影響任何訂單的分潤。</p>'}</div>
  <div class="card"><h3>從什麼時候開始算</h3><div class="chips"><button class="chip ${d.eff==="all"?"on":""}" data-peff="all">全部訂單重算</button><button class="chip ${d.eff==="from"?"on":""}" data-peff="from">只算這天以後下單的</button></div>${d.eff==="from"?`<label class="fld" style="margin-top:8px">這天（含）以後下單的訂單才套用新關係<input type="date" id="peffd" value="${d.effDate}"></label>`:'<p class="cap">已發放的月份也會用新關係重新計算，請確認要不要追溯。</p>'}</div>
- <div class="wctl"><button class="btn pri" data-pok="1">確認儲存</button><button class="btn" data-pback="1">回去改</button></div>`;
+ <div class="wctl"><button class="btn pri" data-pok="1">確認儲存</button><button class="btn" data-pback="1">回去改</button></div></div>`;
  openD("確認："+d.name,h)}
 function applyDraft(d,im,df){const mode=d.eff,eff=d.effDate;const before=new Map(orders.map(o=>[o.id,o.orderer+"|"+o.chain.join()]));
  people[d.id]={id:d.id,name:d.name,role:d.role,up:d.up,pay:d.pay,dealer:d.role==="經銷商"};
@@ -514,16 +543,28 @@ function logView(){
 async function getLog(){try{const j=await api("getLog");S.log=j.log}catch(e){S.log=[];toast(e.message)}if(S.page==="log")render()}
 /* ───────── 外框 ───────── */
 const TABS=()=>isA()?[["profit","分潤查詢"],["wallet","錢包"],["orders","訂單查詢"],["people","關係鏈"],["import","匯入訂單"],["settings","基本設定"],["log","紀錄"]]:[["profit","分潤查詢"],["wallet","錢包"],["orders","訂單查詢"]];
+const NAVT={profit:"分潤查詢",wallet:"錢包",orders:"訂單查詢",people:"關係鏈",import:"匯入訂單",settings:"基本設定",log:"紀錄"};
+const NAVS={profit:"分潤",wallet:"錢包",orders:"訂單"};
+const NAVD={people:"新增人員、調整介紹關係",import:"匯入 LG 訂單 Excel",settings:"分潤比例、發放時間、帳號",log:"操作紀錄、備註、資料庫"};
+const NAVG=()=>isA()?[{t:"日常",items:["profit","wallet","orders"]},{t:"資料維護",items:["people","import"]},{t:"系統",items:["settings","log"]}]:[{t:"日常",items:["profit","wallet","orders"]}];
+const navBtn=(k,short)=>`<button class="${S.page===k?"on":""}" data-page="${k}">${IC[k]}<span>${short?NAVS[k]:NAVT[k]}</span></button>`;
+function openMenu(){const row=k=>`<button class="mrow ${S.page===k?"on":""}" data-page="${k}">${IC[k]}<b>${NAVT[k]}</b><small>${NAVD[k]}</small></button>`;
+ let h="";
+ if(isA())h+=`<div class="mh">資料維護</div>${["people","import"].map(row).join("")}<div class="mh">系統</div>${["settings","log"].map(row).join("")}`;
+ h+=`<div class="mh">帳號</div><p style="margin:6px 4px 0"><b>${esc(S.user.name)}</b> ${roleBadge(S.user.role)}</p><div class="mgrid"><button data-sync="1">同步</button><button data-who-me="1">我的帳號</button><button data-logout="1">登出</button></div>`;
+ dlg(isA()?"更多功能":"我的",h)}
 const TITLE={profit:"分潤查詢",wallet:"錢包",people:"人員與關係鏈",orders:"訂單查詢",import:"匯入訂單資料",settings:"基本設定",log:"紀錄與資料庫"};
 function render(){
+ S.mode=innerWidth<900?"pm":(S.pref||"dm");
  const app=$("#app"),lo=!S.user,detail=!lo&&(S.page==="profit"||S.page==="orders"||S.page==="wallet"||S.page==="people");
  app.className="app "+S.mode+(lo?" lo":"")+(detail?"":" nd");
  document.querySelectorAll("#mode button").forEach(b=>b.classList.toggle("on",b.dataset.mode===S.mode));
  $("#pt").textContent=lo?"登入":TITLE[S.page];
  const keep=document.activeElement&&document.activeElement.id==="q";
  if(lo){$("#main").innerHTML=loginView();$("#nav").innerHTML="";return}
- $("#nav").innerHTML=TABS().map(t=>`<button class="${S.page===t[0]?"on":""}" data-page="${t[0]}">${IC[t[0]]}<span>${t[1]}</span></button>`).join("")+'<div class="futh">之後的模組</div>'+["首頁","薪資與考勤","行事曆","庫存"].map(n=>`<button class="fut" disabled><span>${n}<i class="tbd">討論</i></span></button>`).join("");
- const who=`<div class="card me"><div class="grow"><b>${esc(S.user.name)}</b> ${roleBadge(S.user.role)}<div class="sm mute">${isS()?"只看自己經手的訂單與分潤（"+esc(S.user.sales)+"）":"可看全部、匯入與設定"}</div><div class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></div></div><button class="btn" data-sync="1">同步</button><button class="btn" data-who-me="1">我的帳號</button><button class="btn" data-logout="1">登出</button></div>`;
+ if(S.mode==="pm"){const mn=["profit","wallet","orders"];$("#nav").innerHTML=mn.map(k=>navBtn(k,1)).join("")+`<button class="${mn.includes(S.page)?"":"on"}" data-menu="1">${IC.more}<span>${isA()?"更多":"我的"}</span></button>`}
+ else $("#nav").innerHTML=NAVG().map(g=>`<div class="grp">${g.t}</div>`+g.items.map(k=>navBtn(k)).join("")).join("")+'<div class="grp">之後的模組</div>'+["首頁","薪資與考勤","行事曆","庫存"].map(n=>`<button class="fut" disabled><span>${n}<i class="tbd">討論</i></span></button>`).join("")+`<div class="acctbox"><div><b>${esc(S.user.name)}</b> ${roleBadge(S.user.role)}</div><div class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></div><button data-sync="1">同步</button><button data-who-me="1">我的帳號</button><button data-logout="1">登出</button></div>`;
+ const who=S.mode==="pm"?`<div class="strip"><span class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></span><span>${esc(S.user.name)}${isS()?"・"+esc(S.user.sales):""}</span></div>`:"";
  const body=S.page==="profit"?profitView():S.page==="wallet"?walletView():S.page==="people"?peopleView():S.page==="orders"?ordersView():S.page==="import"?importView():S.page==="log"?logView():settingsView();
  $("#main").innerHTML=who+body;if(S.sync)setSync(S.sync);
  if(detail&&S.mode==="dm"&&!$("#detail").classList.contains("open")&&!$("#dbody").innerHTML)$("#dbody").innerHTML=PHT;
@@ -534,10 +575,11 @@ function render(){
 function dlg(t,h){$("#dlgt").textContent=t;$("#dlgb").innerHTML=h;$("#dlg").showModal()}
 /* ───────── 事件 ───────── */
 document.addEventListener("click",e=>{
- const t=e.target.closest("[data-mode],[data-lrole],[data-login],[data-logout],[data-who-me],[data-page],[data-mst],[data-per],[data-who],[data-ord],[data-st],[data-more],[data-rules],[data-sample],[data-apply],[data-cancelimp],[data-seenames],[data-toggle],[data-addacct],[data-relsample],[data-relapply],[data-relcancel],[data-eff],[data-wp],[data-wf],[data-pe],[data-pnew],[data-pf],[data-psave],[data-pok],[data-pback],[data-pcancel],[data-peff],[data-pacc-add],[data-pacc-del],[data-wpay],[data-whold],[data-wholdok],[data-wreset],[data-wvis],[data-wall],[data-sync],[data-note],[data-resetpw],[data-chpw],[data-getlog]");
+ const t=e.target.closest("[data-mode],[data-lrole],[data-login],[data-logout],[data-who-me],[data-page],[data-mst],[data-per],[data-who],[data-ord],[data-st],[data-more],[data-rules],[data-sample],[data-apply],[data-cancelimp],[data-seenames],[data-toggle],[data-addacct],[data-relsample],[data-relapply],[data-relcancel],[data-eff],[data-wp],[data-wf],[data-pe],[data-pnew],[data-pf],[data-psave],[data-pok],[data-pback],[data-pcancel],[data-peff],[data-pacc-add],[data-pacc-del],[data-wpay],[data-whold],[data-wholdok],[data-wreset],[data-wvis],[data-wall],[data-menu],[data-sync],[data-note],[data-resetpw],[data-chpw],[data-getlog]");
  if(!t){if(e.target.id==="scrim"||e.target.id==="dclose")closeD();return}
- const d=t.dataset;
- if(d.mode){S.mode=d.mode;render()}
+ const d=t.dataset;if(t.closest("#dlg")&&(d.page||d.sync||d.logout))$("#dlg").close();
+ if(d.mode){S.pref=d.mode;render()}
+ else if(d.menu)openMenu()
  else if(d.login)doLogin();
  else if(d.logout){api("logout").catch(()=>{});dropToken();S.user=null;S.imp=null;S.rel=null;closeD();render()}
  else if(d.sync)reload();
@@ -600,6 +642,7 @@ document.addEventListener("change",e=>{const t=e.target;
  else if(t.id==="effd"){S.rel.effDate=t.value||TODAY;render()}
  else if(t.dataset.rate!==undefined){const v=Math.max(0,Math.min(100,Math.round(parseFloat(t.value||0)*10)));CFG.rates[+t.dataset.rate]=v;rebuild();render();save("saveCfg",{cfg:{rates:CFG.rates}},"分潤比例已存到雲端")}
  else if(t.id==="lag"){CFG.lag=+t.value;rebuild();render();save("saveCfg",{cfg:{lag:CFG.lag}},"發放時間已存到雲端")}});
+let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<900?"pm":(S.pref||"dm"))!==S.mode)render()},150)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeD();if(e.key==="Enter"&&(e.target.id==="lpw"||e.target.id==="lid"))doLogin()});
 async function doLogin(){const id=$("#lid").value.trim(),pw=$("#lpw").value;if(!id||!pw){$("#lerr").textContent="請輸入帳號和密碼";return}
  $("#lerr").textContent="登入中…";try{const j=await api("login",{user:id,pass:pw});S.token=j.token;try{localStorage.setItem(TK,j.token)}catch(e){}S.lerr="";S.boot=true;S.page="profit";S.per="now";S.q="";S.st="all";S.mon="all";S.lim=30;render();await reload()}catch(e){S.lerr=e.message;$("#lerr").textContent=e.message}}
