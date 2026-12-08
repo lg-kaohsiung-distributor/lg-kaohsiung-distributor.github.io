@@ -118,9 +118,23 @@ details.wnote summary{cursor:pointer;color:var(--ink)}
 .app.dm .kv,.app.dm .ct,.app.dm .calc,.app.dm .note,.app.dm .sec{padding-left:20px;padding-right:20px}
 .app.dm .dpad .sec{padding-left:20px;padding-right:20px}
 @media(max-width:1100px){.app.dm{grid-template-columns:172px 420px minmax(0,1fr)}.app.dm main{padding:16px 12px 40px}}
+
+/* v8b sidebar: account box pinned to bottom, future modules hide on short screens */
+.app.dm .nav{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
+.app.dm .nav .acctbox{position:sticky;bottom:0;margin-top:auto;box-shadow:0 -10px 14px -6px var(--bg)}
+@media(max-height:960px){.app.dm .nav .fut,.app.dm .nav .futh{display:none!important}}
+
+/* v9 header account */
+#hacct{display:none}
+.app.dm #hacct{display:flex;align-items:center;gap:10px;margin-left:auto;flex:none}
+.app.dm .brand{flex:none}
+.app.dm #hacct .hname{font-size:14px}.app.dm #hacct .hb{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 13px;font-size:13px}
+.app.dm #hacct .hb:hover{background:var(--sunk)}
+.app.dm .nav{align-self:stretch;min-height:0;overflow-y:auto}
+@media(max-width:1100px){.app.dm #hacct .sync{display:none}}
 </style></head><body>
 <div class="app pm" id="app">
-<header class="top"><div class="brand"><span class="mark">尚合雅</span><div><div class="brand-n">Shang He Ya<span class="demotag">測試版</span></div><h1 id="pt">分潤與訂單查詢</h1></div></div><div class="seg" id="mode" aria-label="切換版面"><button data-mode="pm">手機</button><button data-mode="dm">電腦</button></div></header>
+<header class="top"><div class="brand"><span class="mark">尚合雅</span><div><div class="brand-n">Shang He Ya<span class="demotag">測試版</span></div><h1 id="pt">分潤與訂單查詢</h1></div></div><div id="hacct"></div><div class="seg" id="mode" aria-label="切換版面"><button data-mode="pm">手機</button><button data-mode="dm">電腦</button></div></header>
 <nav class="nav" id="nav" aria-label="功能"></nav>
 <main id="main"></main>
 <aside id="detail" aria-live="polite"><div class="dh"><b id="dtitle">明細</b><button class="btn" id="dclose" type="button">關閉</button></div><div id="dbody"></div></aside>
@@ -561,9 +575,10 @@ function render(){
  document.querySelectorAll("#mode button").forEach(b=>b.classList.toggle("on",b.dataset.mode===S.mode));
  $("#pt").textContent=lo?"登入":TITLE[S.page];
  const keep=document.activeElement&&document.activeElement.id==="q";
- if(lo){$("#main").innerHTML=loginView();$("#nav").innerHTML="";return}
+ if(lo){$("#main").innerHTML=loginView();$("#nav").innerHTML="";$("#hacct").innerHTML="";return}
  if(S.mode==="pm"){const mn=["profit","wallet","orders"];$("#nav").innerHTML=mn.map(k=>navBtn(k,1)).join("")+`<button class="${mn.includes(S.page)?"":"on"}" data-menu="1">${IC.more}<span>${isA()?"更多":"我的"}</span></button>`}
- else $("#nav").innerHTML=NAVG().map(g=>`<div class="grp">${g.t}</div>`+g.items.map(k=>navBtn(k)).join("")).join("")+'<div class="grp">之後的模組</div>'+["首頁","薪資與考勤","行事曆","庫存"].map(n=>`<button class="fut" disabled><span>${n}<i class="tbd">討論</i></span></button>`).join("")+`<div class="acctbox"><div><b>${esc(S.user.name)}</b> ${roleBadge(S.user.role)}</div><div class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></div><button data-sync="1">同步</button><button data-who-me="1">我的帳號</button><button data-logout="1">登出</button></div>`;
+ else $("#nav").innerHTML=NAVG().map(g=>`<div class="grp">${g.t}</div>`+g.items.map(k=>navBtn(k)).join("")).join("")+'<div class="grp">之後的模組</div>'+["首頁","薪資與考勤","行事曆","庫存"].map(n=>`<button class="fut" disabled><span>${n}<i class="tbd">討論</i></span></button>`).join("");
+ $("#hacct").innerHTML=S.mode==="dm"?`<span class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></span><span class="hname"><b>${esc(S.user.name)}</b> ${roleBadge(S.user.role)}</span><button class="hb" data-sync="1">同步</button><button class="hb" data-who-me="1">我的帳號</button><button class="hb" data-logout="1">登出</button>`:"";
  const who=S.mode==="pm"?`<div class="strip"><span class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></span><span>${esc(S.user.name)}${isS()?"・"+esc(S.user.sales):""}</span></div>`:"";
  const body=S.page==="profit"?profitView():S.page==="wallet"?walletView():S.page==="people"?peopleView():S.page==="orders"?ordersView():S.page==="import"?importView():S.page==="log"?logView():settingsView();
  $("#main").innerHTML=who+body;if(S.sync)setSync(S.sync);
