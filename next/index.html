@@ -367,6 +367,7 @@ function closeD(){$("#detail").classList.remove("open");$("#scrim").classList.re
 function orderDetail(id){
  const o=orders.find(x=>x.id===id);S.sel=id;const od=people[o.orderer];const orole=od?(od.role==="經銷商的公司"?"經銷商的公司":od.dealer?"經銷商":"客人"):"不在關係鏈總表";
  let h=`<dl class="kv"><dt>狀態</dt><dd>${statTag(o.stat)}</dd><dt>訂單號</dt><dd>${o.id}</dd><dt>下單日</dt><dd>${o.date}</dd><dt>下單人</dt><dd>${esc(o.name)}（${orole}）</dd><dt>業務</dt><dd>${esc(o.sales)}</dd></dl>`;
+ if(!o.orderer&&isDupFlag(o))h+='<div class="note">⚠ 這位客戶同名，還沒指認是哪一位，暫不計分潤。到「人員與關係鏈」的「同名待確認」指認。</div>';
  if(o.flag==="phone")h+='<div class="note">⚠ 下單電話和關係鏈總表的電話不同，已先算入，待確認是不是同一人。</div>';
  h+=`<div class="sec">合約（${o.cs.length} 份）</div>`+o.cs.map(c=>`<div class="ct"><div class="h"><b>${esc(cn(c))}</b>${cTag(c)}</div><div class="n">${c.id}</div><div class="n">方案總額 ${c.total==null?"待補":yen(c.total)}${c.done?" · 完成 "+c.done:c.inst?" · 安裝 "+c.inst:""}${c.st==="cancel"?" · 取消 "+c.cd+"（"+esc(c.why)+"）":""}</div></div>`).join("");
  const L=lines.filter(l=>l.o===o);h+='<div class="sec">分潤</div>';
@@ -486,11 +487,13 @@ function exportChain(){
 function peopleView(){
  const q=S.q.trim(),rf=S.pf,cnt={};Object.values(people).forEach(p=>cnt[p.role]=(cnt[p.role]||0)+1);
  const oc={},dn={};orders.forEach(o=>{if(o.orderer)oc[o.orderer]=(oc[o.orderer]||0)+1});Object.values(people).forEach(p=>{if(p.up)dn[p.up]=(dn[p.up]||0)+1});
- const miss={};orders.forEach(o=>{if(!o.orderer&&o.stat!=="cancel")(miss[o.name]??=[]).push(o)});
+ const miss={};orders.forEach(o=>{if(!o.orderer&&!isDupFlag(o)&&o.stat!=="cancel")(miss[o.name]??=[]).push(o)});
  const ml=Object.entries(miss).sort((a,b)=>b[1].length-a[1].length);
  let L=Object.values(people).filter(p=>(rf==="all"||p.role===rf)&&(!q||p.name.includes(q)||p.id.includes(q)));
  L.sort((a,b)=>(oc[b.id]||0)-(oc[a.id]||0)||a.id.localeCompare(b.id));
  let h=`<section class="card"><h2>人員與關係鏈</h2><p class="cap">在這裡建立、調整誰介紹誰、身分、發放方式。改完會先看對分潤的影響，確認後才生效。訂單仍然用匯入。人員不能刪除，不再發放請改成「不發放」。</p><p class="cap">目前 ${Object.keys(people).length} 人：${Object.entries(cnt).map(([k,v])=>k+" "+v).join("、")}</p><div class="f" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-pnew="1">＋新增人員</button><button class="btn" data-pexp="1">匯出全部關係鏈（CSV）</button></div></section>`;
+  const dupG={};orders.forEach(o=>{if(!o.orderer&&isDupFlag(o)&&o.stat!=="cancel")(dupG[cuOf(o)||o.id]??=[]).push(o)});const dl=Object.entries(dupG);
+ if(dl.length)h+=`<details class="card" open><summary><b>同名待確認（${dl.length} 位）</b></summary><p class="cap">這些客戶的名字，關係鏈裡不只一位同名，所以先不計分潤。請選這位客戶是哪一位，之後同一個客戶編號的訂單會自動對上。</p><div class="list">${dl.map(([k,os])=>{const o=os[0],cu=cuOf(o),cands=byname[norm(o.name)]||[];return`<div class="card" style="margin:8px 0"><b>${esc(o.name)}</b><small style="display:block" class="mute">${os.length} 張訂單${cu?"・客戶編號 "+esc(cu.toUpperCase()):""}</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${cands.map(p=>`<button class="btn" data-dupr="${esc(k)}" data-dpid="${p.id}">${p.id}・介紹人 ${esc(upName(p.up))}</button>`).join("")}</div></div>`}).join("")}</div></details>`;
  if(ml.length)h+=`<details class="card"><summary><b>找不到下單人的客戶（${ml.length} 位）</b></summary><p class="cap">這些客戶下了單，但關係鏈裡沒有他們，所以算不出分潤。在這裡建立後，訂單會自動對上。</p><div class="list">${ml.slice(0,15).map(([n,os])=>`<button class="row" data-pnew="1" data-pname="${esc(n)}"><span class="a">${esc(n)}</span><span class="r">${os.length} 張</span><span class="s">下單 ${os.map(o=>o.date).sort()[0]} 起</span><span class="rs"><span class="pill p-wait">建立</span></span></button>`).join("")}</div>${ml.length>15?`<p class="cap">另有 ${ml.length-15} 位</p>`:""}</details>`;
  h+=`<div class="vt" style="margin-top:8px">${[["list","清單"],["tree","關係樹"]].map(x=>`<button class="${S.ppv===x[0]?"on":""}" data-ppv="${x[0]}">${x[1]}</button>`).join("")}</div>`;
  if(S.ppv==="tree")h+=treeHtml(q,oc);else{
@@ -527,8 +530,8 @@ function formStep(){const d=S.pd,p=d.isNew?null:people[d.id],oc=orders.filter(o=
  <label class="fld" style="margin-top:8px">介紹人（打字搜尋，最上層選業務）<input id="pup" list="uplist" value="${esc(upText(d.up))}" placeholder="沒有就留空"><datalist id="uplist">${ups.map(u=>`<option value="${esc(u)}">`).join("")}</datalist></label>
  ${!d.isNew&&REL[d.id]&&REL[d.id].length>1?`<div class="pe-lg"><b>介紹人紀錄</b>${REL[d.id].map(x=>`<small style="display:block">${x[0]===REL0?"最初":esc(x[0])+" 起"}：${esc(upName(x[1]))}</small>`).join("")}</div>`:""}
  <label class="fld" style="margin-top:8px">發放方式<select id="ppay">${PAYS.map(r=>`<option ${r===d.pay?"selected":""}>${r}</option>`).join("")}</select></label>
- <div class="sec">下單帳戶（別人用他的名義下單，算他本人）</div><div>${d.accs.map(k=>`<span class="pe-chip">${esc(k)}<button data-pacc-del="${esc(k)}" aria-label="移除">×</button></span>`).join("")||'<span class="cap">沒有</span>'}</div>
- <div class="f" style="margin-top:6px"><input id="pacc" placeholder="LG 合約上的下單人姓名"><button class="btn" data-pacc-add="1">加入</button></div>
+ <div class="sec">下單帳戶（別人用他的名義下單，算他本人）</div><div>${d.accs.map(k=>`<span class="pe-chip">${esc(accLabel(k))}<button data-pacc-del="${esc(k)}" aria-label="移除">×</button></span>`).join("")||'<span class="cap">沒有</span>'}</div>
+ <div class="f" style="margin-top:6px"><input id="pacc" placeholder="LG 合約上的下單人姓名，或客戶編號（CU…）"><button class="btn" data-pacc-add="1">加入</button></div>
  ${d.err?`<div class="note" style="margin-top:10px">⚠ ${esc(d.err)}</div>`:""}
  <div class="wctl" style="margin-top:12px"><button class="btn pri" data-psave="1">看影響並儲存</button><button class="btn" data-pcancel="1">取消</button></div></div>`;
  openD(d.isNew?"新增人員":d.name,h)}
@@ -550,7 +553,7 @@ function diffText(d){const o=people[d.id];if(!o)return[`新增 ${d.name}（${d.r
 function previewStep(){const d=S.pd,df=diffText(d);
  if(!df.length){d.err="沒有改任何東西";formStep();return}
  const im=impactDraft(d,d.eff,d.effDate),dupN=(byname[norm(d.name)]||[]).filter(p=>p.id!==d.id).length;
- let h=`<div class="dpad"><div class="card"><h3>這次改了什麼</h3><ul class="pe-sum">${df.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${dupN?`<div class="note">⚠ 已經有 ${dupN} 位同名的人，下單人比對會改用電話分；分不出來會「待確認、暫不計分潤」。</div>`:""}</div>
+ let h=`<div class="dpad"><div class="card"><h3>這次改了什麼</h3><ul class="pe-sum">${df.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${dupN?`<div class="note">⚠ 已經有 ${dupN} 位同名的人。新訂單遇到同名時，會列在「同名待確認」請你指認是哪一位；指認一次後，同一個 LG 客戶編號就會自動對上。</div>`:""}</div>
  <div class="card"><h3>對分潤的影響</h3>${im.n?`<ul class="pe-sum"><li>受影響訂單：<b>${im.n} 張</b></li><li>分潤合計：<b>${im.d>=0?"+":"−"}${yen(Math.abs(im.d))}</b></li><li>${+NOW_PAY.slice(5)} 月要付：<b>${im.dn>=0?"+":"−"}${yen(Math.abs(im.dn))}</b></li>${im.nm?`<li>新對上下單人的訂單：<b>${im.nm} 張</b>（原本找不到）</li>`:""}</ul>`:'<p class="cap">不影響任何訂單的分潤。</p>'}</div>
  <div class="card"><h3>從什麼時候開始算</h3><div class="chips"><button class="chip ${d.eff==="all"?"on":""}" data-peff="all">從頭起算（過去的訂單也改）</button><button class="chip ${d.eff==="from"?"on":""}" data-peff="from">從某天起生效</button></div>${d.eff==="from"?`<label class="fld" style="margin-top:8px">從這天（含）起生效，依訂單的${CFG.relBasis==="done"?"完成日":"下單日"}判斷<input type="date" id="peffd" value="${d.effDate}"></label><p class="cap">這天以前的訂單維持原本的介紹人，之後的訂單用新的；舊的紀錄會保留，不會被覆蓋。</p>`:'<p class="cap">已發放的月份也會用新關係重新計算，請確認要不要追溯。</p>'}</div>
  <div class="wctl"><button class="btn pri" data-pok="1">確認儲存</button><button class="btn" data-pback="1">回去改</button></div></div>`;
@@ -579,26 +582,35 @@ function calcTotal(rent,months,pol){if(!rent||!months)return null;let ded=0,m;
  else return rent*months-ded;
  if(disc<10)disc*=10;const off=Math.floor(rent*disc/100+.5);return rent*(months-dm)+off*dm-ded}
 function chainOf(p){const ids=[];let cur=p.dealer?p:(people[p.up]||null);while(cur&&ids.length<3){ids.push(cur.id);cur=people[cur.up]||null}return ids}
-function findOrderer(name){const n=norm(name);if(ACC[n]&&people[ACC[n]])return people[ACC[n]];const c=byname[n];return c&&c.length?c[0]:null}
+const isDupFlag=o=>String(o.flag||"").startsWith("dup|"),cuOf=o=>isDupFlag(o)?String(o.flag).slice(4):"",accLabel=k=>/^cu\d+$/i.test(k)?k.toUpperCase():k;
+function findOrderer(name,cu){const k=cu?norm(cu):"";if(k&&ACC[k]&&people[ACC[k]])return people[ACC[k]];const n=norm(name);if(ACC[n]&&people[ACC[n]])return people[ACC[n]];const c=byname[n];return c&&c.length===1?c[0]:null}
+function isDupName(name,cu){const k=cu?norm(cu):"";if(k&&ACC[k]&&people[ACC[k]])return false;const n=norm(name);if(ACC[n]&&people[ACC[n]])return false;return(byname[n]||[]).length>1}
+function learnMap(cs,omap){const m=new Map(),bad=new Set();cs.forEach(r=>{if(!r.cu)return;const k=norm(r.cu);if(ACC[k]||bad.has(k))return;const o=omap.get(r.oid);let pid="";if(o){pid=o.flag?"":o.orderer}else{const p=findOrderer(r.name,"");pid=p?p.id:""}
+  if(!pid)return;if(m.has(k)&&m.get(k)!==pid){m.delete(k);bad.add(k);return}m.set(k,pid)});return m}
+function resolveDup(key,pid){const p=people[pid];if(!p)return;const os=orders.filter(o=>!o.orderer&&isDupFlag(o)&&(cuOf(o)||o.id)===key);if(!os.length)return;const cu=cuOf(os[0]);
+ if(!confirm("把「"+os[0].name+"」"+os.length+" 張訂單算給 "+pid+"（介紹人："+upName(p.up)+"）？\n確定後這些訂單開始計算分潤"+(cu?"，之後同一個客戶編號也會自動對到他。":"。")))return;
+ os.forEach(o=>{o.orderer=pid;o.flag="";o.chain=chainIn(people,p,relDate(o))});if(cu)ACC[norm(cu)]=pid;rebuild();render();
+ save("saveRel",{orders:os.map(o=>({i:o.id,p:pid,h:o.chain})),acc:cu?{[norm(cu)]:pid}:{},plog:[{pid,pname:p.name,what:"同名下單人指認",before:"",after:(cu?cu.toUpperCase():key)+" → "+pid}]},"已指認："+os.length+" 張訂單算給 "+p.name+"（"+pid+"）")}
 const fd=v=>{if(!v)return"";if(v instanceof Date)return new Date(v.getTime()+12*36e5).toISOString().slice(0,10);return String(v).slice(0,10).replace(/\//g,"-")};
 function rowsToContracts(rows){ // rows: [{訂單編號,...}] 以中文欄位名為鍵
  return rows.filter(r=>String(r["合約編號"]||"").startsWith("CT")).map(r=>{const cancel=r["合約取消狀態"]==="Y",done=fd(r["完成日期"]),model=String(r["型號"]||"").split(".")[0],pol=String(r["價格政策名稱"]||"");
-  return{oid:r["訂單編號"],cid:r["合約編號"],date:fd(r["訂購日期"]),name:String(r["客戶姓名"]||""),typ:r["類型"]||"",sales:r["業務"]||"",model,cat:CATS[model]||"",pol,total:calcTotal(+r["租金金額"]||0,+r["合約期間"]||0,pol),st:cancel?"cancel":done?"done":"wait",inst:fd(r["安裝日期/合約開始日期"]),done,cd:fd(r["合約取消日期"]),why:String(r["合約取消原因"]||"")}})}
+  return{oid:r["訂單編號"],cid:r["合約編號"],cu:String(r["客戶編號"]||"").trim(),date:fd(r["訂購日期"]),name:String(r["客戶姓名"]||""),typ:r["類型"]||"",sales:r["業務"]||"",model,cat:CATS[model]||"",pol,total:calcTotal(+r["租金金額"]||0,+r["合約期間"]||0,pol),st:cancel?"cancel":done?"done":"wait",inst:fd(r["安裝日期/合約開始日期"]),done,cd:fd(r["合約取消日期"]),why:String(r["合約取消原因"]||"")}})}
 function analyze(cs,fileName){
  const cmap=new Map();orders.forEach(o=>o.cs.forEach(c=>cmap.set(c.id,[o,c])));const omap=new Map(orders.map(o=>[o.id,o]));
- const res={file:fileName,rows:cs.length,newO:new Set(),newC:0,upd:[],same:0,noPerson:new Set(),noTotal:0,cs};
+ const res={file:fileName,rows:cs.length,newO:new Set(),newC:0,upd:[],same:0,noPerson:new Set(),dup:new Set(),learn:0,noTotal:0,cs};
  cs.forEach(r=>{const hit=cmap.get(r.cid);
   if(hit){const[o,c]=hit,ch=[];if(c.st!==r.st)ch.push(c.st==="wait"&&r.st==="done"?"完成":r.st==="cancel"?"取消":"狀態變更");
    if(!ch.length){res.same++}else res.upd.push({o,c,r,t:ch[0],from:NM[c.st],to:NM[r.st]})}
-  else{res.newC++;if(!omap.has(r.oid)){res.newO.add(r.oid);if(!findOrderer(r.name))res.noPerson.add(r.oid)}if(r.total==null&&r.st!=="cancel")res.noTotal++}});
- return res}
+  else{res.newC++;if(!omap.has(r.oid)){res.newO.add(r.oid);if(!findOrderer(r.name,r.cu)){if(isDupName(r.name,r.cu))res.dup.add(r.oid);else res.noPerson.add(r.oid)}}if(r.total==null&&r.st!=="cancel")res.noTotal++}});
+
+ res.learn=learnMap(cs,omap).size;return res}
 function applyImport(res){
- const omap=new Map(orders.map(o=>[o.id,o]));
+ const omap=new Map(orders.map(o=>[o.id,o]));const lm=learnMap(res.cs,omap);
  res.upd.forEach(u=>{Object.assign(u.c,{st:u.r.st,inst:u.r.inst,done:u.r.done,cd:u.r.cd,why:u.r.why})});
  res.cs.forEach(r=>{let o=omap.get(r.oid);
-  if(!o){const p=findOrderer(r.name);o={id:r.oid,date:r.date,name:r.name,typ:r.typ,sales:r.sales,sk:skey(r.sales),orderer:p?p.id:"",flag:"",chain:p?chainOf(p):[],cs:[]};orders.unshift(o);omap.set(r.oid,o)}
+  if(!o){const p=findOrderer(r.name,r.cu),dp=!p&&isDupName(r.name,r.cu);o={id:r.oid,date:r.date,name:r.name,typ:r.typ,sales:r.sales,sk:skey(r.sales),orderer:p?p.id:"",flag:dp?"dup|"+(r.cu||"").slice(0,15):"",chain:p?chainOf(p):[],cs:[]};orders.unshift(o);omap.set(r.oid,o)}
   if(!o.cs.find(c=>c.id===r.cid))o.cs.push({id:r.cid,model:r.model,cat:r.cat,pol:r.pol,total:r.total,st:r.st,inst:r.inst,done:r.done,cd:r.cd,why:r.why})});
- orders.sort((a,b)=>b.id<a.id?-1:1);rebuild()}
+ lm.forEach((pid,k)=>{ACC[k]=pid});orders.sort((a,b)=>b.id<a.id?-1:1);rebuild();return lm}
 function sampleRows(){ // 模擬「下一份匯出檔」：5 份合約完成、2 份取消、4 張新訂單
  const cs=[];let n=0;
  const used=new Set();orders.forEach(o=>o.cs.forEach(c=>{if(c.st==="wait"&&c.total&&o.chain.length&&n<5){n++;used.add(c.id);cs.push({oid:o.id,cid:c.id,date:o.date,name:o.name,typ:o.typ,sales:o.sales,model:c.model,cat:c.cat,pol:c.pol,total:c.total,st:"done",inst:c.inst||"2026-12-01",done:"2026-12-03",cd:"",why:""})}}));
@@ -623,12 +635,14 @@ function importView(){
   if(I&&I.err)h+=`<div class="ck no" style="margin-top:8px"><i>✕</i><span>${esc(I.err)}</span></div>`}
  else{const r=I.res;
   h+=`<div class="ck ok"><i>✓</i><span>${esc(r.file)}：欄位都對得上，讀到 ${r.rows} 份合約</span></div><div class="stat" style="margin-top:8px"><div><b>${r.newO.size}</b><span>新增訂單（張）</span></div><div><b>${r.newC}</b><span>新增合約（份）</span></div><div><b>${r.upd.length}</b><span>狀態有更新（份）</span></div><div><b>${r.same}</b><span>沒變動（份）</span></div></div>`;
+  if(r.dup.size)h+=`<div class="ck w" style="margin-top:8px"><i>!</i><span>${r.dup.size} 張新訂單的客戶同名，匯入後請到「人員與關係鏈」指認是哪一位，指認前暫不計分潤。</span></div>`;
+  if(r.learn)h+=`<div class="ck ok" style="margin-top:8px"><i>✓</i><span>會記下 ${r.learn} 位客戶的 LG 客戶編號，之後同名也分得出來。</span></div>`;
   if(r.noPerson.size)h+=`<div class="ck w" style="margin-top:8px"><i>!</i><span>${r.noPerson.size} 張新訂單的下單人不在關係鏈總表，會先匯入、但算不出分潤。</span></div>`;
   if(r.noTotal)h+=`<div class="ck w"><i>!</i><span>${r.noTotal} 份新合約讀不出折扣，方案總額先留空待補。</span></div>`;
   if(r.upd.length)h+=`<h3 style="margin-top:10px">會更新的合約</h3><table class="tbl"><tr><th>合約</th><th>原本</th><th>改成</th></tr>${r.upd.slice(0,6).map(u=>`<tr><td>${u.c.id}</td><td>${u.from}</td><td><b>${u.to}</b></td></tr>`).join("")}</table>${r.upd.length>6?`<p class="cap">…還有 ${r.upd.length-6} 份</p>`:""}`;
-  h+=`<div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" style="flex:1" data-apply="1" ${r.newC+r.upd.length?"":"disabled"}>確認匯入</button><button class="btn" data-cancelimp="1">取消</button></div>${r.newC+r.upd.length?"":'<p class="cap">這份檔案和目前資料完全一樣，不需要匯入。</p>'}`}
+  h+=`<div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" style="flex:1" data-apply="1" ${r.newC+r.upd.length+r.learn?"":"disabled"}>確認匯入</button><button class="btn" data-cancelimp="1">取消</button></div>${r.newC+r.upd.length+r.learn?"":'<p class="cap">這份檔案和目前資料完全一樣，不需要匯入。</p>'}`}
  h+="</div>";
- const need=REQ.map(c=>`<span class="pill p-x">${c}</span>`).join(" ");
+ const need=REQ.map(c=>`<span class="pill p-x">${c}</span>`).join(" ")+' <span class="pill p-x">客戶編號（選填，同名時用來分辨）</span>';
  h+=`<div class="card"><h3>檔案需要哪些欄位</h3><p class="cap" style="margin-bottom:8px">用 LG 匯出的原檔就可以，系統會檢查這幾個欄位在不在：</p><div style="display:flex;flex-wrap:wrap;gap:4px">${need}</div></div>`;
  h+=`<div class="hd"><h2>匯入紀錄</h2></div><div class="list">${S.hist.map(x=>`<div class="row"><span class="a">${esc(x.file)}</span><span class="r">${x.n} ${x.kind==="關係鏈"?"人":"張"}</span><span class="s">${x.kind} · ${x.at}</span><span class="rs">${x.kind==="關係鏈"?(x.c?"新增 "+x.c+"、變更 "+x.upd:""):x.c+" 份合約"+(x.upd?" · 更新 "+x.upd:"")}</span></div>`).join("")}</div>`;
 
@@ -639,7 +653,7 @@ function importView(){
 function mapsOf(list,acc){const P={};list.forEach(p=>{P[p.id]={...p,dealer:p.role==="經銷商"}});Object.entries(people).forEach(([id,p])=>{if(!P[id])P[id]=p});const B={};Object.values(P).forEach(p=>(B[norm(p.name)]??=[]).push(p));return{P,B,A:{...ACC,...acc}}}
 const chainIn=(P,p,date)=>{const ids=[];let cur=p.dealer?p:(P[upAt(P,p.id,date)]||null),g=0;while(cur&&ids.length<3&&g++<8){ids.push(cur.id);cur=P[upAt(P,cur.id,date)]||null}return ids};
 function chainsFor(M,mode,eff){return orders.map(o=>{if(mode==="from"&&relDate(o)<eff)return{o,ch:o.chain,pid:o.orderer};
- let p=o.orderer&&M.P[o.orderer];if(!p){const n=norm(o.name);p=(M.A[n]&&M.P[M.A[n]])||(M.B[n]&&M.B[n][0])||null}
+ let p=o.orderer&&M.P[o.orderer];if(!p){const n=norm(o.name),ck=cuOf(o)?norm(cuOf(o)):"";p=(ck&&M.A[ck]&&M.P[M.A[ck]])||(M.A[n]&&M.P[M.A[n]])||(M.B[n]&&M.B[n].length===1&&M.B[n][0])||null}
  return{o,ch:p?chainIn(M.P,p,relDate(o)):[],pid:p?p.id:""}})}
 const amtOf=(P,ch,total,i)=>P[ch[i]].pay==="不發放"?0:Math.floor((total*CFG.rates[i]+500)/1000);
 function relMask(list,fn){const sv={};list.forEach(p=>{const o=people[p.id];if(REL[p.id]&&(!o||o.up!==p.up)){sv[p.id]=REL[p.id];delete REL[p.id]}});try{return fn()}finally{Object.assign(REL,sv)}}
@@ -778,7 +792,7 @@ function render(){
 function dlg(t,h){$("#dlgt").textContent=t;$("#dlgb").innerHTML=h;$("#dlg").showModal()}
 /* ───────── 事件 ───────── */
 document.addEventListener("click",e=>{
- const t=e.target.closest("[data-mode],[data-lrole],[data-login],[data-logout],[data-who-me],[data-page],[data-mst],[data-per],[data-who],[data-ord],[data-st],[data-more],[data-rules],[data-sample],[data-apply],[data-cancelimp],[data-seenames],[data-toggle],[data-addacct],[data-relsample],[data-relapply],[data-relcancel],[data-eff],[data-wp],[data-wf],[data-pe],[data-pnew],[data-pf],[data-psave],[data-pok],[data-pback],[data-pcancel],[data-peff],[data-pacc-add],[data-pacc-del],[data-wpay],[data-whold],[data-wholdok],[data-wreset],[data-wvis],[data-wall],[data-menu],[data-navc],[data-gfold],[data-pexp],[data-wv],[data-wm],[data-pv],[data-ovm],[data-ppv],[data-tog],[data-tall],[data-sync],[data-note],[data-resetpw],[data-chpw],[data-getlog],[data-relbasis],[data-sleave],[data-sdelal],[data-saddal],[data-snew],[data-snewfrom],[data-smap]");
+ const t=e.target.closest("[data-dupr],[data-mode],[data-lrole],[data-login],[data-logout],[data-who-me],[data-page],[data-mst],[data-per],[data-who],[data-ord],[data-st],[data-more],[data-rules],[data-sample],[data-apply],[data-cancelimp],[data-seenames],[data-toggle],[data-addacct],[data-relsample],[data-relapply],[data-relcancel],[data-eff],[data-wp],[data-wf],[data-pe],[data-pnew],[data-pf],[data-psave],[data-pok],[data-pback],[data-pcancel],[data-peff],[data-pacc-add],[data-pacc-del],[data-wpay],[data-whold],[data-wholdok],[data-wreset],[data-wvis],[data-wall],[data-menu],[data-navc],[data-gfold],[data-pexp],[data-wv],[data-wm],[data-pv],[data-ovm],[data-ppv],[data-tog],[data-tall],[data-sync],[data-note],[data-resetpw],[data-chpw],[data-getlog],[data-relbasis],[data-sleave],[data-sdelal],[data-saddal],[data-snew],[data-snewfrom],[data-smap]");
  if(!t){if(e.target.id==="scrim"||e.target.id==="dclose")closeD();return}
  const d=t.dataset;if(t.closest("#dlg")&&(d.page||d.sync||d.logout))$("#dlg").close();
  if(d.mode){S.pref=d.mode;render()}
@@ -809,7 +823,7 @@ document.addEventListener("click",e=>{
  else if(d.more){S.lim+=30;render()}
  else if(d.rules)dlg("計算規則（2026/12/08 版）",`<p class="cap">資料：LG 全部訂單（只取 2026 年下單，到 11/30）＋關係鏈總表 12/08。</p><h3>① 合約狀態</h3><ul><li><b>完成</b>＝有完成日期；<b>未完成</b>＝還沒有完成日期；<b>取消</b>＝整張訂單取消，取消的合約不分潤。</li><li>訂單層級：沒取消的合約都完成＝完成；還有沒完成的＝未完成；全部取消＝取消。</li></ul>
 <h3>② 方案總額（分潤基準）</h3><ul><li>有折扣的月付方案：優惠月付金＝租金×折數，<b>四捨五入到整數元</b>；方案總額＝優惠月付金×折扣月數＋原租金×（合約期數−折扣月數）−省電補助。</li><li>「總租金打 N 折」：每月先打折並四捨五入，再乘期數（例：1,077×60＝64,620）。</li><li>加碼補助（加碼迴路補助、加碼 3,000／6,000 等）和省電補助：<b>要扣</b>，最後才從總額扣掉（例：64,620−5,000＝59,620）。</li><li>沒寫折扣的方案（廚下型、桌上型）：方案總額＝租金×合約期數。</li><li>算不出方案總額：暫不計分潤，列在「還算不出分潤的合約」。</li></ul>
-<h3>③ 下單人對應（對到關係鏈總表）</h3><ul><li>先用姓名（去括號註記）對；對不到再用「下單帳戶」（人頭帳戶，算本人）。</li><li>同名多位：先用電話分；分不出來，但同名的人介紹人和身分都相同，視為同一人；其他同名待確認，暫不計。</li><li>電話和總表不同：視為同一人，照算，並標「電話和總表不同」。</li><li>總表找不到、或電話相同但姓名不同：暫不計，待確認。</li></ul>
+<h3>③ 下單人對應（對到關係鏈總表）</h3><ul><li>先用姓名（去括號註記）對；對不到再用「下單帳戶」（人頭帳戶，算本人）。</li><li>同名多位：已綁定 LG 客戶編號的自動對上；其餘列入「同名待確認」，在人員與關係鏈頁指認，指認後記下編號。（舊資料當初用電話分，分不出的在核對頁。）</li><li>電話和總表不同：視為同一人，照算，並標「電話和總表不同」。</li><li>總表找不到、或電話相同但姓名不同：暫不計，待確認。</li></ul>
 <h3>④ 分潤層級與比例</h3><ul><li>往上最多三層：${CFG.rates.map(pct).join("／")}，每層用整數運算四捨五入到元。</li><li>下單人是經銷商：本人第 1 層，介紹人第 2 層，再上一位第 3 層；是純客人或公司：從他的介紹人起算。</li><li>往上碰到業務（S 編號）就停，業務不分潤；第四層起不分潤；沒填或找不到介紹人，就沒有分潤人。</li><li>個人設定「不發放」：該人金額記 0，層級位置保留，不會往上遞補。</li></ul>
 <h3>⑤ 發放與錢包</h3><ul><li>應發＝已完成、未取消合約的分潤；未發＝未完成、未取消合約的分潤。</li><li>發放月＝完成月＋${CFG.lag} 個月。「${+NOW_PAY.slice(5)} 月要付」＝前一個月完成的合約。</li><li><b>已實現錢包</b>：發放月已到（${+NOW_PAY.slice(5)} 月）、還沒匯款的金額。<b>未實現錢包</b>：已完成，但發放月還沒到。<b>預計</b>：合約還沒完成，不進錢包。</li><li>管理端可以對每個人標記「已匯款」或「暫不發放」；暫不發放的金額自動算進下個月的已實現錢包。開始用系統之前的月份，視為已發放。</li><li>錢包是否對本人顯示，由管理端用開關決定，預設不顯示。</li></ul>
 <h3>⑥ 仍待客戶確認</h3><ul><li>加碼折扣 3,000／6,000 元、總租金打折進位。</li><li>總表找不到下單人、同名或電話對到別人的訂單。</li><li>純客人當介紹人的發放方式（P0307、P0304 未回覆）；P0121／P0191／P0305 與總表衝突。</li><li>人員設定：P0115／P0306 改身分起算日、業務獎金怎麼算、3 間掛在非經銷商底下的公司；吳皓恩（P0177）與李姬靜（P0185）是否同一人。</li><li>已發放後才退件或取消，要不要扣回；每月幾號發、「已匯款」由誰標記。</li><li>2025 年以前訂單 376 份是否納入（目前不納入）。</li></ul>`);
@@ -833,8 +847,11 @@ document.addEventListener("click",e=>{
  else if(d.peff){S.pd.eff=d.peff;previewStep()}
  else if(d.pok){const d0=S.pd;if(d0.eff==="from"&&$("#peffd"))d0.effDate=$("#peffd").value||TODAY;const df=diffText(d0),im=impactDraft(d0,d0.eff,d0.effDate);applyDraft(d0,im,df);S.pd=null;closeD();render()}
  else if(d.sample){S.imp={res:analyze(sampleRows(),"示範匯出檔（模擬 12/3 的 LG 匯出）"),file:"示範"};render()}
- else if(d.apply){const r=S.imp.res;applyImport(r);const ids=new Set(r.cs.map(x=>x.oid));S.imp=null;render();
-  save("saveOrders",{orders:orders.filter(o=>ids.has(o.id)).map(ser),hist:{kind:"訂單",file:r.file,n:r.newO.size,c:r.newC,upd:r.upd.length}},"已匯入：新增 "+r.newO.size+" 張訂單、更新 "+r.upd.length+" 份合約")}
+ else if(d.apply){const r=S.imp.res;const lm=applyImport(r);const ids=new Set(r.cs.map(x=>x.oid));S.imp=null;render();
+  (async()=>{if(r.newC||r.upd.length)await save("saveOrders",{orders:orders.filter(o=>ids.has(o.id)).map(ser),hist:{kind:"訂單",file:r.file,n:r.newO.size,c:r.newC,upd:r.upd.length}},"已匯入：新增 "+r.newO.size+" 張訂單、更新 "+r.upd.length+" 份合約"+(r.dup.size?"；"+r.dup.size+" 張同名客戶待指認":""));
+   if(lm&&lm.size){const cus=new Set(r.cs.filter(x=>x.cu&&lm.has(norm(x.cu))).map(x=>x.oid));const lo=orders.filter(o=>cus.has(o.id)&&o.orderer).map(o=>({i:o.id,p:o.orderer,h:o.chain}));
+    await save("saveRel",{orders:lo,acc:Object.fromEntries(lm),plog:[]},"已記下 "+lm.size+" 位客戶的 LG 客戶編號")}})()}
+ else if(d.dupr){resolveDup(d.dupr,d.dpid)}
  else if(d.cancelimp){S.imp=null;render()}
  else if(d.relsample){S.rel={res:analyzeRel(sampleRel(),{},"示範關係鏈總表（模擬客戶改了介紹關係）"),file:"示範",eff:"all",effDate:TODAY};render()}
  else if(d.eff){S.rel.eff=d.eff;render()}
