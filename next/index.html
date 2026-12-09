@@ -122,7 +122,7 @@ details.wnote summary{cursor:pointer;color:var(--ink)}
 /* v8b sidebar: account box pinned to bottom, future modules hide on short screens */
 .app.dm .nav{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
 .app.dm .nav .acctbox{position:sticky;bottom:0;margin-top:auto;box-shadow:0 -10px 14px -6px var(--bg)}
-@media(max-height:960px){.app.dm .nav .fut,.app.dm .nav .futh{display:none!important}}
+
 
 /* v9 header account */
 #hacct{display:none}
@@ -388,20 +388,20 @@ function whoDetail(pid){
 /* ───────── 錢包（已實現／未實現）與個人分潤紀錄 ───────── */
 const payMonth=l=>l.c.done?addM(l.c.done.slice(0,7),CFG.lag):null;
 const payKey=(pid,pm)=>pid+"|"+pm;
-const PAYST=(pid,pm)=>pm<NOW_PAY?"paid":pm===NOW_PAY?((S.pay[payKey(pid,pm)]||{}).st||"todo"):"future";
-const WST={todo:["待發放","p-wait"],paid:["已匯款","p-ok"],hold:["暫不發放","p-bad"],future:["之後發放","p-x"],est:["還沒完成","p-x"]};
+const PAYST=(pid,pm)=>pm<NOW_PAY?((S.pay[payKey(pid,pm)]||{}).st==="hold"?"carry":"paid"):pm===NOW_PAY?((S.pay[payKey(pid,pm)]||{}).st||"todo"):"future";
+const WST={todo:["待發放","p-wait"],paid:["已匯款","p-ok"],hold:["暫不發放","p-bad"],future:["之後發放","p-x"],carry:["已併入下月","p-x"],est:["還沒完成","p-x"]};
 const wpill=k=>`<span class="pill ${WST[k][1]}">${WST[k][0]}</span>`;
 const HOLD_WHY=["缺匯款資料","退件／取消待確認","其他原因"];
 const MM=ym=>ym.slice(0,4)+"/"+ym.slice(5);
-function walletOf(pid,L){const w={real:0,fut:0,est:0,got:0,gotNow:0};
+function walletOf(pid,L){const w={real:0,fut:0,est:0,got:0,gotNow:0,carry:0};
  L.forEach(l=>{if(!l.amt)return;const pm=payMonth(l);if(!pm){w.est+=l.amt;return}const st=PAYST(pid,pm);
-  if(st==="paid"){w.got+=l.amt;if(pm===NOW_PAY)w.gotNow+=l.amt}else if(st==="future")w.fut+=l.amt;else w.real+=l.amt});
+  if(st==="paid"){w.got+=l.amt;if(pm===NOW_PAY)w.gotNow+=l.amt}else if(st==="future")w.fut+=l.amt;else if(st==="carry"){w.real+=l.amt;w.carry+=l.amt}else w.real+=l.amt});
  w.st=(S.pay[payKey(pid,NOW_PAY)]||{}).st||"todo";return w}
 function walletPeople(){const m={};scopeLines().forEach(l=>{if(l.amt>0)(m[l.pid]??=[]).push(l)});return Object.entries(m).map(([pid,ls])=>({pid,ls,w:walletOf(pid,ls)}))}
 function wmData(){const m={};scopeLines().forEach(l=>{if(!l.amt)return;const pm=payMonth(l);if(!pm)return;const mm=(m[pm]??={});mm[l.pid]=(mm[l.pid]||0)+l.amt});return m}
-function wmSum(pm,d){const r={t:0,paid:0,todo:0,hold:0,fut:0,n:0};Object.entries(d).forEach(([pid,a])=>{r.t+=a;r.n++;const st=PAYST(pid,pm);if(st==="paid")r.paid+=a;else if(st==="hold")r.hold+=a;else if(st==="todo")r.todo+=a;else r.fut+=a});return r}
+function wmSum(pm,d){const r={t:0,paid:0,todo:0,hold:0,fut:0,n:0};Object.entries(d).forEach(([pid,a])=>{r.t+=a;r.n++;const st=PAYST(pid,pm);if(st==="paid")r.paid+=a;else if(st==="hold"||st==="carry")r.hold+=a;else if(st==="todo")r.todo+=a;else r.fut+=a});return r}
 const WCOL={paid:"var(--ok)",todo:"var(--accent)",hold:"var(--bad)",fut:"var(--sage)"};
-const wmNote=(pm,r)=>pm<NOW_PAY?"已過發放月，視為已匯款":pm>NOW_PAY?"之後發放":"已匯款 "+yen(r.paid)+"・待發放 "+yen(r.todo)+(r.hold?"・暫不發放 "+yen(r.hold):"");
+const wmNote=(pm,r)=>pm<NOW_PAY?(r.hold?"已匯款 "+yen(r.paid)+"・暫不發放 "+yen(r.hold)+"（已併入下月）":"已過發放月，視為已匯款"):pm>NOW_PAY?"之後發放":"已匯款 "+yen(r.paid)+"・待發放 "+yen(r.todo)+(r.hold?"・暫不發放 "+yen(r.hold):"");
 function walletMonth(){
  const D=wmData(),ms=Object.keys(D).sort().reverse(),adm=!isS();
  if(!ms.length)return '<div class="empty">還沒有可發放的合約。</div>';
@@ -449,7 +449,7 @@ function walletDetail(pid){
  const p=people[pid],ls=scopeLines().filter(l=>l.pid===pid&&l.amt>0),w=walletOf(pid,ls),adm=!isS(),r=S.pay[payKey(pid,NOW_PAY)],mo=+NOW_PAY.slice(5),nxt=addM(NOW_PAY,1);
  S.who=pid;
  let h=`<dl class="kv"><dt>身分</dt><dd>${p.dealer?"經銷商":"介紹人"}</dd><dt>發放方式</dt><dd>${esc(p.pay)}</dd></dl>`;
- h+=`<div class="tiles wl"><div class="tile"><span class="t"><i class="d" style="background:var(--accent)"></i>已實現錢包</span><b>${yen(w.real)}</b><small>${mo} 月可領</small></div><div class="tile"><span class="t"><i class="d" style="background:var(--sage)"></i>未實現錢包</span><b>${yen(w.fut)}</b><small>之後發放</small></div></div><p class="cap">已匯款累計 ${yen(w.got)}（含開始用系統前的歷史）${w.est?"・還沒完成的合約預計 "+yen(w.est):""}</p>`;
+ h+=`<div class="tiles wl"><div class="tile"><span class="t"><i class="d" style="background:var(--accent)"></i>已實現錢包</span><b>${yen(w.real)}</b><small>${mo} 月可領</small></div><div class="tile"><span class="t"><i class="d" style="background:var(--sage)"></i>未實現錢包</span><b>${yen(w.fut)}</b><small>之後發放</small></div></div><p class="cap" style="margin:8px 16px">已匯款累計 ${yen(w.got)}（含開始用系統前的歷史）${w.carry?"・含前幾個月暫不發放轉入 "+yen(w.carry):""}${w.est?"・還沒完成的合約預計 "+yen(w.est):""}</p>`;
  if(adm&&w.real+w.gotNow>0){
   h+=`<div class="card"><h3>本月發放（${mo} 月）</h3><div style="margin-top:6px">${wpill(w.st)}${r&&r.why?" ・ "+esc(r.why):""}</div><div class="sm mute">${r?esc(r.by)+" 於 "+r.at+" 標記":"尚未標記"}</div><div class="wctl">${w.st!=="paid"?`<button class="btn pri" data-wpay="${pid}">標記已匯款</button>`:""}${w.st!=="hold"&&w.st!=="paid"?`<button class="btn" data-whold="${pid}">暫不發放</button>`:""}${w.st!=="todo"?`<button class="btn" data-wreset="${pid}">改回待發放</button>`:""}</div>${w.st==="hold"?`<p class="cap" style="margin-top:6px">暫不發放的金額會自動算進下個月（${MM(nxt)}）的已實現錢包。</p>`:""}</div>`}
  if(adm)h+=`<div class="card"><div class="vrow"><div><b>錢包對本人顯示</b><small>預設不顯示。分潤、仲介、純客人目前沒有登入，這個標籤預留給之後開放本人查詢用；關閉時只有管理端與公司業務看得到。</small></div><button class="sw ${S.vis[pid]?"on":""}" data-wvis="${pid}" role="switch" aria-checked="${!!S.vis[pid]}" aria-label="錢包對本人顯示"></button></div></div>`;
@@ -459,13 +459,30 @@ function walletDetail(pid){
  h+=ks.map(k=>{const rows=g[k].sort((a,b)=>b.amt-a.amt),sum=rows.reduce((a,l)=>a+l.amt,0),st=k==="est"?"est":PAYST(pid,k);
   return `<div class="sec" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span>${k==="est"?"還沒完成（預計）":MM(k)+" 發放"}</span><span>${wpill(st)} <b>${yen(sum)}</b></span></div>`+rows.slice(0,12).map(l=>`<button class="calc" data-ord="${l.o.id}"><span><b>${esc(cn(l.c))}</b></span><span class="r">${yen(l.amt)}</span><span class="s">${esc(l.o.name)} 下單 ・ ${layerName(l)}<br>${yen(l.c.total)} × ${pct(l.rate)} = ${yen(l.amt)}</span><span class="s" style="text-align:right">${l.c.done?"完成 "+l.c.done:"未完成"}</span></button>`).join("")+(rows.length>12?`<p class="cap">另有 ${rows.length-12} 筆</p>`:"")}).join("")||'<p class="cap">目前沒有分潤紀錄。</p>';
  openD(p.name,h);render()}
-function setPays(pids,st,why,msg){pids.forEach(pid=>{if(st==="todo")delete S.pay[payKey(pid,NOW_PAY)];else S.pay[payKey(pid,NOW_PAY)]={st,why:why||"",by:S.user.name,at:TODAY}});save("setPay",{pids,month:NOW_PAY,status:st==="todo"?"wait":st,reason:why||""},msg)}
+async function setPays(pids,st,why,msg){
+ if(st==="paid"){const olds={};pids.forEach(pid=>Object.keys(S.pay).forEach(k=>{const i=k.indexOf("|"),p=k.slice(0,i),m=k.slice(i+1);if(p===pid&&m<NOW_PAY&&S.pay[k].st==="hold")(olds[m]??=[]).push(pid)}));
+  for(const [m,ps] of Object.entries(olds))await save("setPay",{pids:ps,month:m,status:"paid",reason:""},"前幾個月暫不發放的一併標記已匯款")}
+ pids.forEach(pid=>{if(st==="todo")delete S.pay[payKey(pid,NOW_PAY)];else S.pay[payKey(pid,NOW_PAY)]={st,why:why||"",by:S.user.name,at:TODAY}});save("setPay",{pids,month:NOW_PAY,status:st==="todo"?"wait":st,reason:why||""},msg)}
 const setPay=(pid,st,why,msg)=>setPays([pid],st,why,msg);
 
 /* ───────── 人員與關係鏈（在系統裡建立／調整）───────── */
 const ROLES=["經銷商","純客人","經銷商的公司"],PAYS=["正常匯款","不發放","現金交給業務轉交"];
 const nextPid=()=>"P"+String(Math.max(...Object.keys(people).filter(x=>/^P\d+$/.test(x)).map(x=>+x.slice(1)))+1).padStart(4,"0");
 const upText=id=>!id?"":SALESMAP[id]?SALESMAP[id]+"（業務 "+id+(SS[id]?"・離職":"")+"）":people[id]?people[id].name+"（"+id+"）":id;
+function exportChain(){
+ const q=v=>{v=String(v==null?"":v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const chain=id=>{const a=[];let c=id,n=0;while(c&&n++<20){a.unshift(SALESMAP[c]?SALESMAP[c]+"（業務）":people[c]?people[c].name:c);if(SALESMAP[c])break;c=people[c]&&people[c].up}return a};
+ const top=id=>{let c=id,n=0;while(c&&n++<20){if(SALESMAP[c])return c;c=people[c]&&people[c].up}return ""};
+ const al={};Object.entries(ACC).forEach(([k,v])=>(al[v]??=[]).push(k));
+ const oc={};orders.forEach(o=>{if(o.orderer)oc[o.orderer]=(oc[o.orderer]||0)+1});
+ const hd=["編號","姓名","身分","介紹人編號","介紹人姓名","負責業務","關係鏈（業務→…→本人）","第幾層","發放方式","LG 下單名稱","下單張數"];
+ const rows=[];
+ Object.keys(SALESMAP).sort().forEach(id=>rows.push([id,SALESMAP[id],"業務"+(SS[id]?"（離職）":""),"","","",SALESMAP[id],0,"","",""]));
+ Object.values(people).sort((a,b)=>a.id.localeCompare(b.id)).forEach(p=>{const ch=chain(p.id),t=top(p.id);
+  rows.push([p.id,p.name,p.role,p.up||"",p.up?(SALESMAP[p.up]||(people[p.up]||{}).name||""):"",t?SALESMAP[t]:"（未歸屬業務）",ch.join(" → "),ch.length-1,p.pay,(al[p.id]||[]).join("、"),oc[p.id]||0])});
+ const csv="﻿"+[hd,...rows].map(r=>r.map(q).join(",")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="尚合雅關係鏈_"+TODAY.replace(/-/g,"")+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+ toast("已匯出 "+rows.length+" 筆（含業務）")}
 function peopleView(){
  const q=S.q.trim(),rf=S.pf,cnt={};Object.values(people).forEach(p=>cnt[p.role]=(cnt[p.role]||0)+1);
  const oc={},dn={};orders.forEach(o=>{if(o.orderer)oc[o.orderer]=(oc[o.orderer]||0)+1});Object.values(people).forEach(p=>{if(p.up)dn[p.up]=(dn[p.up]||0)+1});
@@ -473,7 +490,7 @@ function peopleView(){
  const ml=Object.entries(miss).sort((a,b)=>b[1].length-a[1].length);
  let L=Object.values(people).filter(p=>(rf==="all"||p.role===rf)&&(!q||p.name.includes(q)||p.id.includes(q)));
  L.sort((a,b)=>(oc[b.id]||0)-(oc[a.id]||0)||a.id.localeCompare(b.id));
- let h=`<section class="card"><h2>人員與關係鏈</h2><p class="cap">在這裡建立、調整誰介紹誰、身分、發放方式。改完會先看對分潤的影響，確認後才生效。訂單仍然用匯入。人員不能刪除，不再發放請改成「不發放」。</p><p class="cap">目前 ${Object.keys(people).length} 人：${Object.entries(cnt).map(([k,v])=>k+" "+v).join("、")}</p><button class="btn pri" data-pnew="1">＋新增人員</button></section>`;
+ let h=`<section class="card"><h2>人員與關係鏈</h2><p class="cap">在這裡建立、調整誰介紹誰、身分、發放方式。改完會先看對分潤的影響，確認後才生效。訂單仍然用匯入。人員不能刪除，不再發放請改成「不發放」。</p><p class="cap">目前 ${Object.keys(people).length} 人：${Object.entries(cnt).map(([k,v])=>k+" "+v).join("、")}</p><div class="f" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-pnew="1">＋新增人員</button><button class="btn" data-pexp="1">匯出全部關係鏈（CSV）</button></div></section>`;
  if(ml.length)h+=`<details class="card"><summary><b>找不到下單人的客戶（${ml.length} 位）</b></summary><p class="cap">這些客戶下了單，但關係鏈裡沒有他們，所以算不出分潤。在這裡建立後，訂單會自動對上。</p><div class="list">${ml.slice(0,15).map(([n,os])=>`<button class="row" data-pnew="1" data-pname="${esc(n)}"><span class="a">${esc(n)}</span><span class="r">${os.length} 張</span><span class="s">下單 ${os.map(o=>o.date).sort()[0]} 起</span><span class="rs"><span class="pill p-wait">建立</span></span></button>`).join("")}</div>${ml.length>15?`<p class="cap">另有 ${ml.length-15} 位</p>`:""}</details>`;
  h+=`<div class="vt" style="margin-top:8px">${[["list","清單"],["tree","關係樹"]].map(x=>`<button class="${S.ppv===x[0]?"on":""}" data-ppv="${x[0]}">${x[1]}</button>`).join("")}</div>`;
  if(S.ppv==="tree")h+=treeHtml(q,oc);else{
@@ -761,7 +778,7 @@ function render(){
 function dlg(t,h){$("#dlgt").textContent=t;$("#dlgb").innerHTML=h;$("#dlg").showModal()}
 /* ───────── 事件 ───────── */
 document.addEventListener("click",e=>{
- const t=e.target.closest("[data-mode],[data-lrole],[data-login],[data-logout],[data-who-me],[data-page],[data-mst],[data-per],[data-who],[data-ord],[data-st],[data-more],[data-rules],[data-sample],[data-apply],[data-cancelimp],[data-seenames],[data-toggle],[data-addacct],[data-relsample],[data-relapply],[data-relcancel],[data-eff],[data-wp],[data-wf],[data-pe],[data-pnew],[data-pf],[data-psave],[data-pok],[data-pback],[data-pcancel],[data-peff],[data-pacc-add],[data-pacc-del],[data-wpay],[data-whold],[data-wholdok],[data-wreset],[data-wvis],[data-wall],[data-menu],[data-navc],[data-gfold],[data-wv],[data-wm],[data-pv],[data-ovm],[data-ppv],[data-tog],[data-tall],[data-sync],[data-note],[data-resetpw],[data-chpw],[data-getlog],[data-relbasis],[data-sleave],[data-sdelal],[data-saddal],[data-snew],[data-snewfrom],[data-smap]");
+ const t=e.target.closest("[data-mode],[data-lrole],[data-login],[data-logout],[data-who-me],[data-page],[data-mst],[data-per],[data-who],[data-ord],[data-st],[data-more],[data-rules],[data-sample],[data-apply],[data-cancelimp],[data-seenames],[data-toggle],[data-addacct],[data-relsample],[data-relapply],[data-relcancel],[data-eff],[data-wp],[data-wf],[data-pe],[data-pnew],[data-pf],[data-psave],[data-pok],[data-pback],[data-pcancel],[data-peff],[data-pacc-add],[data-pacc-del],[data-wpay],[data-whold],[data-wholdok],[data-wreset],[data-wvis],[data-wall],[data-menu],[data-navc],[data-gfold],[data-pexp],[data-wv],[data-wm],[data-pv],[data-ovm],[data-ppv],[data-tog],[data-tall],[data-sync],[data-note],[data-resetpw],[data-chpw],[data-getlog],[data-relbasis],[data-sleave],[data-sdelal],[data-saddal],[data-snew],[data-snewfrom],[data-smap]");
  if(!t){if(e.target.id==="scrim"||e.target.id==="dclose")closeD();return}
  const d=t.dataset;if(t.closest("#dlg")&&(d.page||d.sync||d.logout))$("#dlg").close();
  if(d.mode){S.pref=d.mode;render()}
@@ -805,6 +822,7 @@ document.addEventListener("click",e=>{
  else if(d.wvis){S.vis[d.wvis]=!S.vis[d.wvis];walletDetail(d.wvis);save("setVis",{pids:[d.wvis],visible:!!S.vis[d.wvis]},S.vis[d.wvis]?"已開放錢包給本人看":"已關閉錢包對本人顯示")}
  else if(d.wall){const todo=walletPeople().filter(x=>x.w.real>0&&x.w.st==="todo");if(!todo.length){toast("沒有待匯款的人");return}setPays(todo.map(x=>x.pid),"paid","","已標記 "+todo.length+" 位本月已匯款");render()}
  else if(d.pe)openPerson(d.pe);
+ else if(d.pexp)exportChain();
  else if(d.pnew)openPerson(null,d.pname||"");
  else if(d.pf){S.pf=d.pf;S.lim=30;render()}
  else if(d.pcancel){closeD()}
