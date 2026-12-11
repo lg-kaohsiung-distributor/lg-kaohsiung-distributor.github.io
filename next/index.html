@@ -218,7 +218,7 @@ function draftRel(d){const p=people[d.id];if(!p)return [[REL0,d.up||""]];if((p.u
  if(d.eff==="from"&&d.effDate){const base=REL[d.id]&&REL[d.id].length?REL[d.id].filter(x=>x[0]<d.effDate):[[REL0,p.up||""]];return [...base,[d.effDate,d.up||""]]}
  return [[REL0,d.up||""]]}
 function init(d){TODAY=d.today||TODAY;NOW_PAY=TODAY.slice(0,7);setPER();
- people=Object.fromEntries(Object.entries(d.P||{}).map(([id,v])=>[id,{id,name:v[0],role:v[1]==="經銷商"?"經銷商":"純客人",pay:v[2],up:v[3],line:v[4]||"",dealer:v[1]==="經銷商"}]));
+ people=Object.fromEntries(Object.entries(d.P||{}).map(([id,v])=>[id,{id,name:v[0],role:v[1]==="經銷商"?"經銷商":"純客人",pay:v[2],up:v[3],line:({Y:"已加",N:"未加",X:"不需要"})[v[4]]||v[4]||"",dealer:v[1]==="經銷商"}]));
  byname={};Object.values(people).forEach(p=>(byname[norm(p.name)]??=[]).push(p));
  ACC=d.AC||{};AL=d.AL||{};SALESMAP=d.SM||{};SS=d.SS||{};REL=d.rel||{};Object.assign(CFG,d.cfg||{});Object.keys(REL).forEach(id=>{if(people[id])people[id].up=upAt(people,id,TODAY)});
  orders=(d.O||[]).map(x=>({id:x.i,date:x.d,name:x.n,typ:x.t,sales:x.s,sk:skey(x.s),orderer:x.p,flag:x.f,chain:(x.h||[]).filter(id=>people[id]),cs:x.c.map(c=>({id:c[0],model:c[1],cat:c[2],pol:c[3],total:c[4],st:c[5],inst:c[6],done:c[7],cd:c[8],why:c[9]}))}));
@@ -471,8 +471,8 @@ async function setPays(pids,st,why,msg){
 const setPay=(pid,st,why,msg)=>setPays([pid],st,why,msg);
 
 /* ───────── 人員與關係鏈（在系統裡建立／調整）───────── */
-const ROLES=["經銷商","純客人"],PAYS=["正常匯款","不發放","現金交給業務轉交"],LINES=[["","未知"],["Y","已加"],["N","未加"],["X","不需要"]];
-const lineTag=v=>v==="Y"?'<span class="pill p-ok">LINE 已加</span>':v==="N"?'<span class="pill p-wait">LINE 未加</span>':v==="X"?'<span class="pill p-x">LINE 不需要</span>':"";
+const ROLES=["經銷商","純客人"],PAYS=["正常匯款","不發放","現金交給業務轉交"],LINES=["已加","未加","不加","不需要","未知"],lineNo=v=>v==="未加"||v==="不加";
+const lineTag=v=>v?`<span class="pill ${v==="已加"?"p-ok":lineNo(v)?"p-wait":"p-x"}">LINE ${esc(v)}</span>`:"";
 const nextPid=()=>"P"+String(Math.max(...Object.keys(people).filter(x=>/^P\d+$/.test(x)).map(x=>+x.slice(1)))+1).padStart(4,"0");
 const upText=id=>!id?"":SALESMAP[id]?SALESMAP[id]+"（業務 "+id+(SS[id]?"・離職":"")+"）":people[id]?people[id].name+"（"+id+"）":id;
 function exportChain(){
@@ -494,7 +494,7 @@ function peopleView(){
  const oc={},dn={};orders.forEach(o=>{if(o.orderer)oc[o.orderer]=(oc[o.orderer]||0)+1});Object.values(people).forEach(p=>{if(p.up)dn[p.up]=(dn[p.up]||0)+1});
  const miss={};orders.forEach(o=>{if(!o.orderer&&!isDupFlag(o)&&o.stat!=="cancel")(miss[o.name]??=[]).push(o)});
  const ml=Object.entries(miss).sort((a,b)=>b[1].length-a[1].length);
- let L=Object.values(people).filter(p=>(rf==="all"||(rf==="_noline"?p.line==="N":p.role===rf))&&(!q||p.name.includes(q)||p.id.includes(q)));
+ let L=Object.values(people).filter(p=>(rf==="all"||(rf==="_noline"?lineNo(p.line):p.role===rf))&&(!q||p.name.includes(q)||p.id.includes(q)));
  L.sort((a,b)=>(oc[b.id]||0)-(oc[a.id]||0)||a.id.localeCompare(b.id));
  let h=`<section class="card"><h2>人員與關係鏈</h2><p class="cap">改完會先看對分潤的影響，確認後才生效。人員不能刪除，不再發放請改成「不發放」。</p><p class="cap">目前 ${Object.keys(people).length} 人：${Object.entries(cnt).map(([k,v])=>k+" "+v).join("、")}</p><div class="f" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-pnew="1">＋新增人員</button><button class="btn" data-pexp="1">匯出全部關係鏈（CSV）</button></div></section>`;
   const dupG={};orders.forEach(o=>{if(!o.orderer&&isDupFlag(o)&&o.stat!=="cancel")(dupG[cuOf(o)||o.id]??=[]).push(o)});const dl=Object.entries(dupG);
@@ -502,7 +502,7 @@ function peopleView(){
  if(ml.length)h+=`<details class="card"><summary><b>找不到下單人的客戶（${ml.length} 位）</b></summary><p class="cap">這些客戶下了單，但關係鏈裡沒有他們，所以算不出分潤。在這裡建立後，訂單會自動對上。</p><div class="list">${ml.slice(0,15).map(([n,os])=>`<button class="row" data-pnew="1" data-pname="${esc(n)}"><span class="a">${esc(n)}</span><span class="r">${os.length} 張</span><span class="s">下單 ${os.map(o=>o.date).sort()[0]} 起</span><span class="rs"><span class="pill p-wait">建立</span></span></button>`).join("")}</div>${ml.length>15?`<p class="cap">另有 ${ml.length-15} 位</p>`:""}</details>`;
  h+=`<div class="vt" style="margin-top:8px">${[["list","清單"],["tree","關係樹"]].map(x=>`<button class="${S.ppv===x[0]?"on":""}" data-ppv="${x[0]}">${x[1]}</button>`).join("")}</div>`;
  if(S.ppv==="tree")h+=treeHtml(q,oc);else{
- h+='<div class="chips" style="margin-top:8px">'+[["all","全部"],...ROLES.map(r=>[r,r]),["_noline","LINE 未加"]].map(x=>`<button class="chip ${rf===x[0]?"on":""}" data-pf="${x[0]}">${x[1]}<small>${x[0]==="all"?Object.keys(people).length:x[0]==="_noline"?Object.values(people).filter(p=>p.line==="N").length:cnt[x[0]]||0}</small></button>`).join("")+"</div>";
+ h+='<div class="chips" style="margin-top:8px">'+[["all","全部"],...ROLES.map(r=>[r,r]),["_noline","LINE 未加／不加"]].map(x=>`<button class="chip ${rf===x[0]?"on":""}" data-pf="${x[0]}">${x[1]}<small>${x[0]==="all"?Object.keys(people).length:x[0]==="_noline"?Object.values(people).filter(p=>lineNo(p.line)).length:cnt[x[0]]||0}</small></button>`).join("")+"</div>";
  h+=`<div class="f"><input id="q" type="search" placeholder="找姓名或編號" value="${esc(q)}"></div><div class="list">`+(L.length?L.slice(0,S.lim).map(p=>`<button class="row ${S.pd&&S.pd.id===p.id?"on":""}" data-pe="${p.id}"><span class="a">${esc(p.name)} ${lineTag(p.line)}</span><span class="r">${oc[p.id]||0} 張</span><span class="s">${p.role}・介紹人：${esc(upName(p.up))}</span><span class="rs">${p.pay==="不發放"?'<span class="pill p-bad">不發放</span>':""}${dn[p.id]?` 下線 ${dn[p.id]}`:""}</span></button>`).join(""):'<div class="empty">沒有符合的人。</div>')+"</div>";
  if(L.length>S.lim)h+='<button class="more" data-more="1">再看更多</button>';}
  h+=`<div class="hd"><h2>變更紀錄</h2></div>`+(S.plog.length?`<div class="card pe-lg">${S.plog.slice(0,12).map(x=>`<div>${esc(x.pname)}：${esc(x.what)}<small>${esc(String(x.at).slice(0,16))}・${esc(x.by)}${x.before?"・"+esc(x.before):""}${x.after?"・"+esc(x.after):""}</small></div>`).join("")}</div>`:'<p class="cap">還沒有變更。</p>');
@@ -536,7 +536,7 @@ function formStep(){const d=S.pd,p=d.isNew?null:people[d.id],oc=orders.filter(o=
  <div class="f" style="margin-top:6px"><select id="pupS" style="flex:1;width:100%"><option value="">沒有介紹人、直接是業務的客人？從這裡選業務</option>${Object.entries(SALESMAP).filter(([id])=>id!=="S00").sort((a,b)=>a[1].localeCompare(b[1],"zh-Hant")).map(([id,n])=>`<option value="${id}" ${d.up===id?"selected":""}>${esc(n)}${SS[id]?"（離職）":""}</option>`).join("")}</select></div>
  ${!d.isNew&&REL[d.id]&&REL[d.id].length>1?`<div class="pe-lg"><b>介紹人紀錄</b>${REL[d.id].map(x=>`<small style="display:block">${x[0]===REL0?"最初":esc(x[0])+" 起"}：${esc(upName(x[1]))}</small>`).join("")}</div>`:""}
  <label class="fld" style="margin-top:8px">發放方式<select id="ppay">${PAYS.map(r=>`<option ${r===d.pay?"selected":""}>${r}</option>`).join("")}</select></label>
- <label class="fld" style="margin-top:8px">LINE（已加／未加）<select id="pline">${LINES.map(([v,n])=>`<option value="${v}" ${v===(d.line||"")?"selected":""}>${n}</option>`).join("")}</select></label>
+ <label class="fld" style="margin-top:8px">LINE<select id="pline"><option value="">（未填）</option>${[...new Set([...LINES,...(d.line?[d.line]:[])])].map(v=>`<option ${v===d.line?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
  <div class="sec">下單帳戶（別人用他的名義下單，算他本人）</div><div>${d.accs.map(k=>`<span class="pe-chip">${esc(accLabel(k))}<button data-pacc-del="${esc(k)}" aria-label="移除">×</button></span>`).join("")||'<span class="cap">沒有</span>'}</div>
  <div class="f" style="margin-top:6px"><input id="pacc" placeholder="LG 合約上的下單人姓名，或客戶編號（CU…）"><button class="btn" data-pacc-add="1">加入</button></div>
  ${d.err?`<div class="note" style="margin-top:10px">⚠ ${esc(d.err)}</div>`:""}
@@ -554,7 +554,7 @@ function impactDraft(d,mode,eff){return withDraft(d,()=>{const M=mapsOf([],{}),o
  let n=0,ds=0,dn=0,nm=0;chainsFor(M,mode,eff).forEach(x=>{let b=0,bn=0;x.o.cs.forEach(c=>{if(c.st==="cancel"||c.total==null)return;x.ch.forEach((id,i)=>{const v=amtOf(M.P,x.ch,c.total,i);b+=v;if(c.per==="now")bn+=v})});
   const a=old[x.o.id]||0;if(a!==b||x.ch.join()!==x.o.chain.join()){n++;ds+=b-a;dn+=bn-(oldNow[x.o.id]||0)}if(!x.o.orderer&&x.pid)nm++});
  return{n,d:ds,dn,nm}})}
-const LN=v=>(LINES.find(x=>x[0]===(v||""))||LINES[0])[1];
+const LN=v=>v||"（未填）";
 function diffText(d){const o=people[d.id];if(!o)return[`新增 ${d.name}（${d.role}，介紹人 ${upName(d.up)}，${d.pay}）`];const r=[];
  if(o.name!==d.name)r.push(`姓名：${o.name} → ${d.name}`);if(o.role!==d.role)r.push(`身分：${o.role} → ${d.role}`);if((o.up||"")!==(d.up||""))r.push(`介紹人：${upName(o.up)} → ${upName(d.up)}`);if((o.pay||"")!==d.pay)r.push(`發放方式：${o.pay||"—"} → ${d.pay}`);if((o.line||"")!==(d.line||""))r.push(`LINE：${LN(o.line)} → ${LN(d.line)}`);
  const oa=Object.keys(ACC).filter(k=>ACC[k]===d.id);d.accs.filter(k=>!oa.includes(k)).forEach(k=>r.push(`新增下單帳戶：${k}`));oa.filter(k=>!d.accs.includes(k)).forEach(k=>r.push(`移除下單帳戶：${k}`));return r}
@@ -697,7 +697,7 @@ async function readRel(f){
   if(!ws){S.rel={err:"找不到「經銷商與客戶」工作表，請確認是關係鏈總表。",file:f.name};render();return}
   const aoa=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}),head=(aoa[0]||[]).map(x=>String(x||"").trim());
   const miss=["編號","姓名","身分","介紹人編號"].filter(c=>!head.includes(c));if(miss.length){S.rel={err:"欄位對不上，缺少："+miss.join("、"),file:f.name};render();return}
-  const li=head.findIndex(h=>/LINE/i.test(h)),lineOf=v=>{v=String(v==null?"":v).trim();return /^(Y|是|已加|已加LINE|V|O|✓)$/i.test(v)?"Y":/^(N|否|未加|不加|未加LINE)$/i.test(v)?"N":/^(不需要|不用)$/.test(v)?"X":""};
+  const li=head.findIndex(h=>/LINE/i.test(h)),lineOf=v=>String(v==null?"":v).trim().slice(0,10);
   const ix=n=>head.indexOf(n),list=aoa.slice(1).filter(r=>String(r[ix("編號")]||"").startsWith("P")).map(r=>({id:String(r[ix("編號")]),name:String(r[ix("姓名")]||""),role:String(r[ix("身分")]||"").trim()==="經銷商"?"經銷商":"純客人",up:String(r[ix("介紹人編號")]||""),pay:String(r[ix("發放方式")]||""),...(li>=0?{line:lineOf(r[li])}:{})}));
   const acc={},aw=wb.Sheets["下單帳戶"];if(aw){const aa=XLSX.utils.sheet_to_json(aw,{header:1,raw:true,defval:null}),ah=(aa[0]||[]).map(x=>String(x||""));const ni=ah.findIndex(h=>h.includes("帳戶名稱")),pi=ah.findIndex(h=>h.includes("歸屬人編號"));aa.slice(1).forEach(r=>{if(r[ni]&&r[pi])acc[norm(String(r[ni]))]=String(r[pi])})}
   S.rel={res:analyzeRel(list,acc,f.name),raw:list,rawAcc:acc,hasLine:li>=0,only:false,file:f.name,eff:"all",effDate:TODAY}}
