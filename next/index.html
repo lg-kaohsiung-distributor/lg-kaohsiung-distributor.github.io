@@ -358,12 +358,12 @@ function ordersView(){
  let h=`<div class="card sc">${donut(oi,L.length,"張訂單")}${legend(oi,L.length)}</div><div class="card mbs"><h3>各月下單的完成狀況（點色塊篩選）</h3>`+(()=>{const row=m=>{const x=mm[m],t=x.done+x.wait+x.cancel;return `<div class="mb ${S.mon===m?"on":""}"><span>${+m.slice(5)} 月</span><div style="width:${t/mx*100}%;min-width:6px"><div class="mbi">${K.filter(k=>x[k]).map(k=>`<button data-mst="${m}|${k}" style="flex:${x[k]};background:${COL[k]}" title="${NM[k]} ${x[k]} 張"></button>`).join("")}</div></div><b>${t}</b></div>`};
   const ys=[...new Set(mks.map(m=>m.slice(0,4)))];if(ys.length<2)return mks.map(row).join("");
   const cy=ys[ys.length-1];S.yo??={};
-  return ys.map(y=>{const ms=mks.filter(m=>m.startsWith(y)),n=ms.reduce((s,m)=>s+mm[m].done+mm[m].wait+mm[m].cancel,0),op=y===cy||S.yo[y]||S.mon.startsWith(y);
+  return ys.map(y=>{const ms=mks.filter(m=>m.startsWith(y)),n=ms.reduce((s,m)=>s+mm[m].done+mm[m].wait+mm[m].cancel,0),op=y===cy||(S.yo[y]??S.mon.startsWith(y));
    return (y===cy?`<div class="mby">${y} 年</div>`:`<button class="mby mbyb" data-yr="${y}">${op?"▾":"▸"} ${y} 年<small>${n} 張</small></button>`)+(op?ms.map(row).join(""):"")}).join("")})()+"</div>";
  const q=S.q.trim(),months=[...mks].reverse();
  const base=L.filter(o=>(S.mon==="all"||o.date.startsWith(S.mon))&&(!q||(o.id+o.name+o.cs.map(c=>c.id+c.cat+c.model).join()).toLowerCase().includes(q.toLowerCase()))),f=base.filter(o=>S.st==="all"||o.stat===S.st),bc=s=>base.filter(o=>s==="all"||o.stat===s).length;
  h+=`<div class="f"><input id="q" type="search" placeholder="找客戶姓名、訂單號、合約號、型號" value="${esc(q)}"><select id="mon"><option value="all">全部月份</option>${(()=>{const ys=[...new Set(months.map(m=>m.slice(0,4)))],cy=ys[0],opt=(v,a,b)=>`<option value="${v}" ${S.mon===v?"selected":""}>${S.mon===v?a:b}</option>`,mo=y=>months.filter(m=>m.startsWith(y)).map(m=>opt(m,y+"/"+m.slice(5)+" 下單",+m.slice(5)+" 月下單")).join("");
-   return ys.map(y=>y===cy||ys.length<2?`<optgroup label="${y} 年">${mo(y)}</optgroup>`:S.mon.startsWith(y)?`<optgroup label="${y} 年">${opt(y,y+" 全年下單",y+" 全年")}${mo(y)}</optgroup>`:opt(y,y+" 全年下單","▸ "+y+" 年（點開）")).join("")})()}</select></div>`;
+   return ys.map(y=>y===cy||ys.length<2?`<optgroup label="${y} 年">${mo(y)}</optgroup>`:S.mon.startsWith(y)?`<optgroup label="${y} 年">${opt(y,y+" 全年下單",y+" 全年")}${mo(y)}<option value="close">▴ 收起 ${y} 年</option></optgroup>`:opt(y,y+" 全年下單","▸ "+y+" 年（點開）")).join("")})()}</select></div>`;
  h+='<div class="chips">'+[["all","全部"],["done","完成"],["wait","未完成"],["cancel","取消"]].map(x=>`<button class="chip ${S.st===x[0]?"on":""}" data-st="${x[0]}">${x[1]}<small>${bc(x[0])}</small></button>`).join("")+"</div>";
  h+='<div class="list">'+(f.length?f.slice(0,S.lim).map(o=>{const act=o.cs.filter(c=>c.st!=="cancel").length;return`<button class="row ${S.sel===o.id?"on":""}" data-ord="${o.id}"><span class="a">${esc(o.name)}</span><span>${statTag(o.stat)}${o.np?' <span class="pill p-x">無分潤</span>':""}</span><span class="s">${o.id.slice(0,15)} · ${o.date.slice(5)}</span><span class="rs">${o.cs.length} 份合約${act<o.cs.length?"（"+(o.cs.length-act)+" 取消）":""}</span></button>`}).join(""):`<div class="empty">${S.mon!=="all"?MM(S.mon)+" ":""}沒有符合${q?"「"+esc(q)+"」":""}${S.st!=="all"?"、"+NM[S.st]:""}的訂單。${S.mon!=="all"&&q?'<button class="btn" data-monall="1" style="margin-top:8px">改查全部月份</button>':""}</div>`)+"</div>";
  if(f.length>S.lim)h+=`<button class="more" data-more="1">再看更多（還有 ${f.length-S.lim} 張）</button>`;
@@ -889,7 +889,7 @@ document.addEventListener("click",e=>{
  else if(d.sopen){S.sopen=S.sopen===d.sopen?null:d.sopen;render()}
  else if(d.sf){S.sf=d.sf;render()}
  else if(d.monall){S.mon="all";S.lim=30;render()}
- else if(d.yr){S.yo??={};S.yo[d.yr]=!S.yo[d.yr];render()}
+ else if(d.yr){S.yo??={};S.yo[d.yr]=!(S.yo[d.yr]??S.mon.startsWith(d.yr));render()}
  else if(d.sren){const id=d.sren,old=SALESMAP[id],n=rawKey($("#sren_"+id).value);if(!n){toast("請輸入新名稱");return}if(n===old){toast("名稱沒有改");return}if(Object.entries(SALESMAP).some(([k,v])=>k!==id&&v===n)){toast("「"+n+"」已經是另一位業務");return}if(AL[n]&&AL[n]!==old){toast("「"+n+"」已經是 "+AL[n]+" 的其他寫法");return}
   saveSales((sm,al)=>{sm[id]=n;delete al[n];Object.keys(al).forEach(a=>{if(al[a]===old)al[a]=n});al[old]=n},old+" 已改名為 "+n)}
  else if(d.sleave){const id=d.sleave;saveSales((sm,al,ss)=>{if(ss[id])delete ss[id];else ss[id]=TODAY},SALESMAP[id]+(SS[id]?" 已恢復在職":" 已標記離職"))}
@@ -903,7 +903,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;S.lim=30;render()}});
 document.addEventListener("change",e=>{const t=e.target;
- if(t.id==="mon"){S.mon=t.value;S.lim=30;render()}
+ if(t.id==="mon"){S.mon=t.value==="close"?"all":t.value;S.lim=30;render()}
   else if(t.id==="seedf"&&t.files[0])seedFrom(t.files[0]);
  else if(t.id==="file"&&t.files[0])readFile(t.files[0]);
  else if(t.id==="relfile"&&t.files[0])readRel(t.files[0]);
