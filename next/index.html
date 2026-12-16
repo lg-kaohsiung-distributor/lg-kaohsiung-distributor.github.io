@@ -362,7 +362,8 @@ function ordersView(){
    return (y===cy?`<div class="mby">${y} 年</div>`:`<button class="mby mbyb" data-yr="${y}">${op?"▾":"▸"} ${y} 年<small>${n} 張</small></button>`)+(op?ms.map(row).join(""):"")}).join("")})()+"</div>";
  const q=S.q.trim(),months=[...mks].reverse();
  const base=L.filter(o=>(S.mon==="all"||o.date.startsWith(S.mon))&&(!q||(o.id+o.name+o.cs.map(c=>c.id+c.cat+c.model).join()).toLowerCase().includes(q.toLowerCase()))),f=base.filter(o=>S.st==="all"||o.stat===S.st),bc=s=>base.filter(o=>s==="all"||o.stat===s).length;
- h+=`<div class="f"><input id="q" type="search" placeholder="找客戶姓名、訂單號、合約號、型號" value="${esc(q)}"><select id="mon"><option value="all">全部月份</option>${[...new Set(months.map(m=>m.slice(0,4)))].map(y=>`<optgroup label="${y} 年">${months.filter(m=>m.startsWith(y)).map(m=>`<option value="${m}" ${S.mon===m?"selected":""}>${S.mon===m?y+"/"+m.slice(5)+" 下單":+m.slice(5)+" 月下單"}</option>`).join("")}</optgroup>`).join("")}</select></div>`;
+ h+=`<div class="f"><input id="q" type="search" placeholder="找客戶姓名、訂單號、合約號、型號" value="${esc(q)}"><select id="mon"><option value="all">全部月份</option>${(()=>{const ys=[...new Set(months.map(m=>m.slice(0,4)))],cy=ys[0],opt=(v,a,b)=>`<option value="${v}" ${S.mon===v?"selected":""}>${S.mon===v?a:b}</option>`,mo=y=>months.filter(m=>m.startsWith(y)).map(m=>opt(m,y+"/"+m.slice(5)+" 下單",+m.slice(5)+" 月下單")).join("");
+   return ys.map(y=>y===cy||ys.length<2?`<optgroup label="${y} 年">${mo(y)}</optgroup>`:S.mon.startsWith(y)?`<optgroup label="${y} 年">${opt(y,y+" 全年下單",y+" 全年")}${mo(y)}</optgroup>`:opt(y,y+" 全年下單","▸ "+y+" 年（點開）")).join("")})()}</select></div>`;
  h+='<div class="chips">'+[["all","全部"],["done","完成"],["wait","未完成"],["cancel","取消"]].map(x=>`<button class="chip ${S.st===x[0]?"on":""}" data-st="${x[0]}">${x[1]}<small>${bc(x[0])}</small></button>`).join("")+"</div>";
  h+='<div class="list">'+(f.length?f.slice(0,S.lim).map(o=>{const act=o.cs.filter(c=>c.st!=="cancel").length;return`<button class="row ${S.sel===o.id?"on":""}" data-ord="${o.id}"><span class="a">${esc(o.name)}</span><span>${statTag(o.stat)}${o.np?' <span class="pill p-x">無分潤</span>':""}</span><span class="s">${o.id.slice(0,15)} · ${o.date.slice(5)}</span><span class="rs">${o.cs.length} 份合約${act<o.cs.length?"（"+(o.cs.length-act)+" 取消）":""}</span></button>`}).join(""):`<div class="empty">${S.mon!=="all"?MM(S.mon)+" ":""}沒有符合${q?"「"+esc(q)+"」":""}${S.st!=="all"?"、"+NM[S.st]:""}的訂單。${S.mon!=="all"&&q?'<button class="btn" data-monall="1" style="margin-top:8px">改查全部月份</button>':""}</div>`)+"</div>";
  if(f.length>S.lim)h+=`<button class="more" data-more="1">再看更多（還有 ${f.length-S.lim} 張）</button>`;
@@ -402,7 +403,7 @@ const PAYST=(pid,pm)=>pm<CFG.payStart?"paid":pm<NOW_PAY?((S.pay[payKey(pid,pm)]|
 const WST={todo:["待發放","p-wait"],paid:["已匯款","p-ok"],hold:["暫不發放","p-bad"],future:["之後發放","p-x"],carry:["已併入下月","p-x"],est:["還沒完成","p-x"]};
 const wpill=k=>`<span class="pill ${WST[k][1]}">${WST[k][0]}</span>`;
 const HOLD_WHY=["缺匯款資料","退件／取消待確認","其他原因"];
-const MM=ym=>ym.slice(0,4)+"/"+ym.slice(5);
+const MM=ym=>ym.length<7?ym+" 年":ym.slice(0,4)+"/"+ym.slice(5);
 function walletOf(pid,L){const w={real:0,fut:0,est:0,got:0,gotNow:0,carry:0};
  L.forEach(l=>{if(!l.amt)return;const pm=payMonth(l);if(!pm){w.est+=l.amt;return}const st=PAYST(pid,pm);
   if(st==="paid"){w.got+=l.amt;if(pm===NOW_PAY)w.gotNow+=l.amt}else if(st==="future")w.fut+=l.amt;else if(st==="carry"){w.real+=l.amt;w.carry+=l.amt}else w.real+=l.amt});
