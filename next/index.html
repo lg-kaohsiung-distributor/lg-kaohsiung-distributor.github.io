@@ -793,11 +793,11 @@ const TABS=()=>isA()?[["profit","分潤查詢"],["wallet","錢包"],["orders","�
 const NAVT={profit:"分潤查詢",wallet:"錢包",orders:"訂單查詢",people:"關係鏈",sales:"業務",import:"匯入訂單",settings:"基本設定",log:"紀錄",inv:"庫存"};
 const NAVS={profit:"分潤",wallet:"錢包",orders:"訂單"};
 const NAVD={people:"新增人員、調整介紹關係",sales:"新增業務、LG 上的名稱、離職",import:"匯入 LG 訂單 Excel",settings:"分潤比例、發放時間、帳號",log:"操作紀錄、備註、資料庫",inv:"試用中，之後討論"};
-const NAVG=()=>isA()?[{t:"日常",items:["profit","wallet","orders"]},{t:"資料維護",items:["people","sales","import"]},{t:"系統",items:["settings","log"]}]:[{t:"日常",items:["profit","wallet","orders"]}];
-const navBtn=(k,short)=>`<button class="${S.page===k?"on":""}" data-page="${k}" title="${NAVT[k]}">${IC[k]}<span>${short?NAVS[k]:NAVT[k]}</span></button>`;
+const NAVG=()=>isA()?[{t:"日常",items:["profit","wallet","orders","inv"]},{t:"資料維護",items:["people","sales","import"]},{t:"系統",items:["settings","log"]}]:[{t:"日常",items:["profit","wallet","orders"]}];
+const navBtn=(k,short)=>`<button class="${S.page===k?"on":""}" data-page="${k}" title="${NAVT[k]}">${IC[k]}<span>${short?NAVS[k]:NAVT[k]}${k==="inv"?'<i class="tbd">試用</i>':""}</span></button>`;
 function openMenu(){const row=k=>`<button class="mrow ${S.page===k?"on":""}" data-page="${k}">${IC[k]}<b>${NAVT[k]}</b><small>${NAVD[k]}</small></button>`;
  let h="";
- if(isA())h+=`<div class="mh">資料維護</div>${["people","sales","import"].map(row).join("")}<div class="mh">系統</div>${["settings","log"].map(row).join("")}<div class="mh">之後的模組</div>${row("inv")}`;
+ if(isA())h+=`<div class="mh">日常</div>${row("inv")}<div class="mh">資料維護</div>${["people","sales","import"].map(row).join("")}<div class="mh">系統</div>${["settings","log"].map(row).join("")}`;
  h+=`<div class="mh">帳號</div><p style="margin:6px 4px 0"><b>${esc(S.user.name)}</b> ${roleBadge(S.user.role)}</p><div class="mgrid"><button data-sync="1">同步</button><button data-who-me="1">我的帳號</button><button data-logout="1">登出</button></div>`;
  dlg(isA()?"更多功能":"我的",h)}
 const TITLE={profit:"分潤查詢",wallet:"錢包",people:"人員與關係鏈",sales:"業務",orders:"訂單查詢",import:"匯入訂單資料",settings:"基本設定",log:"紀錄與資料庫",inv:"庫存（試用）"};
@@ -810,7 +810,7 @@ function render(){
  const keep=document.activeElement&&document.activeElement.id==="q";
  if(lo){$("#main").innerHTML=loginView();$("#nav").innerHTML="";$("#hacct").innerHTML="";return}
  if(S.mode==="pm"){const mn=["profit","wallet","orders"];$("#nav").innerHTML=mn.map(k=>navBtn(k,1)).join("")+`<button class="${mn.includes(S.page)?"":"on"}" data-menu="1">${IC.more}<span>${isA()?"更多":"我的"}</span></button>`}
- else $("#nav").innerHTML=`<button class="navtg" data-navc="1" title="${S.navc?"展開選單":"收合選單"}" aria-label="${S.navc?"展開選單":"收合選單"}">${PNL}</button>`+(()=>{const fd=t=>!!S.gfold[t]&&!S.navc,GH=t=>`<button class="grp ${fd(t)?"f":""}" data-gfold="${t}" aria-expanded="${!fd(t)}"><span>${t}</span>${CHV}</button>`;return NAVG().map(g=>GH(g.t)+(fd(g.t)?"":g.items.map(k=>navBtn(k)).join(""))).join("")+GH("之後的模組")+(fd("之後的模組")?"":["首頁","薪資與考勤","行事曆","庫存"].map(n=>n==="庫存"&&isA()?`<button class="${S.page==="inv"?"on":""}" data-page="inv" title="庫存（試用）">${IC.inv}<span>庫存<i class="tbd">試用</i></span></button>`:`<button class="fut" disabled><span>${n}<i class="tbd">討論</i></span></button>`).join(""))})();
+ else $("#nav").innerHTML=`<button class="navtg" data-navc="1" title="${S.navc?"展開選單":"收合選單"}" aria-label="${S.navc?"展開選單":"收合選單"}">${PNL}</button>`+(()=>{const fd=t=>!!S.gfold[t]&&!S.navc,GH=t=>`<button class="grp ${fd(t)?"f":""}" data-gfold="${t}" aria-expanded="${!fd(t)}"><span>${t}</span>${CHV}</button>`;return NAVG().map(g=>GH(g.t)+(fd(g.t)?"":g.items.map(k=>navBtn(k)).join(""))).join("")+GH("之後的模組")+(fd("之後的模組")?"":["首頁","薪資與考勤","行事曆"].concat(isA()?[]:["庫存"]).map(n=>`<button class="fut" disabled><span>${n}<i class="tbd">討論</i></span></button>`).join(""))})();
  $("#hacct").innerHTML=S.mode==="dm"?`<span class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></span><span class="hname"><b>${esc(S.user.name)}</b> ${roleBadge(S.user.role)}</span><button class="hb" data-sync="1">同步</button><button class="hb" data-who-me="1">我的帳號</button><button class="hb" data-logout="1">登出</button>`:"";
  const who=S.mode==="pm"?`<div class="strip"><span class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></span><span>${esc(S.user.name)}${isS()?"・"+esc(S.user.sales):""}</span></div>`:"";
  const body=S.page==="profit"?profitView():S.page==="wallet"?walletView():S.page==="people"?peopleView():S.page==="orders"?ordersView():S.page==="import"?importView():S.page==="sales"?salesView():S.page==="log"?logView():S.page==="inv"?invView():settingsView();
