@@ -81,7 +81,9 @@ table.px{width:100%;border-collapse:collapse;font-size:13px}.px th,.px td{paddin
 .app.dm main{grid-column:2;grid-row:2;padding:14px 12px 40px}
 .app.dm aside{position:static;grid-column:3;grid-row:2;transform:none;max-height:none;margin:14px 16px 16px 6px;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
 .app.dm .scrim{display:none!important}.app.dm #dclose{display:none}
-.app.dm.nd main{grid-column:2/4;max-width:760px}.app.nd aside,.app.nd .scrim{display:none!important}
+.app.dm.nd main{grid-column:2/4;max-width:760px}.app.dm.inv main{max-width:none;padding-right:24px}
+.invbar{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13px;color:var(--warn);background:var(--warn-bg);border-radius:12px;padding:8px 14px}.invbar a{color:var(--accent);font-weight:700;white-space:nowrap}
+.invf{width:100%;flex:1 1 auto!important;min-height:calc(100dvh - 190px);border:1px solid var(--line);border-radius:20px;background:var(--bg);box-shadow:var(--shadow)}.app.nd aside,.app.nd .scrim{display:none!important}
 .app.dm.lo main{grid-column:1/-1;grid-row:2;align-items:center}.app.lo .nav,.app.lo aside,.app.lo .scrim{display:none!important}
 @media(max-width:1000px){.app.dm{grid-template-columns:150px 400px minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -286,9 +288,13 @@ const toast=t=>{const d=document.createElement("div");d.className="toast";d.text
 const PERM=[["看全部訂單","✓","只看自己經手的"],["看全部分潤與領款人","✓",()=>CFG.seeNames?"只看自己訂單的分潤（可看領款人）":"只看自己訂單的分潤金額（不看領款人）"],["已實現／未實現錢包與個人分潤紀錄","✓",()=>CFG.seeNames?"✓ 只看自己訂單的（唯讀）":"只看合計（不看領款人）"],["標記已匯款／暫不發放","✓","—"],["在系統建立／調整關係鏈（新增人員、換介紹人、下單帳戶）","✓","—"],["決定錢包是否對本人顯示","✓","—"],["匯入訂單資料","✓","—"],["基本設定（比例、發放時間）","✓","—"],["帳號與權限管理","✓","—"]];
 IC.sales='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>';
 IC.people='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.5 14.2c2.6-.2 4.5 1.4 4.5 4"/></svg>';
+IC.inv='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>';
 IC.log='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>';
 IC.more='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 IC.wallet='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5z"/><circle cx="15.5" cy="13.5" r="1.2"/></svg>';
+/* 庫存（試用）：另一套系統，用框嵌進來；後端與試算表分開 */
+const INV_URL="../inventory/app-v2.html";
+function invView(){if(S.mode==="pm")return `<div class="card"><h2>庫存（試用）</h2><p class="cap">庫存系統試用中，資料是測試用的，和分潤資料分開。手機上直接打開比較好操作。</p><a class="btn pri blk" style="display:block;text-align:center;margin-top:10px;text-decoration:none" href="${INV_URL}">打開庫存系統</a></div>`;return `<div class="invbar"><span>庫存系統試用中，資料是測試用的，和分潤資料分開。</span><a href="${INV_URL}" target="_blank" rel="noopener">另開視窗</a></div><iframe class="invf" src="${INV_URL}" title="庫存系統" allow="camera"></iframe>`}
 function loginView(){
  if(S.boot)return '<div class="lg0"><div class="card"><h2>連線中…</h2><p class="cap">正在從雲端讀取資料。</p></div></div>';
  return `<div class="lg0"><div><h2>登入</h2><p class="cap">請用管理者發給你的帳號密碼登入。登入後，管理端看全部；業務端只看到自己經手的訂單與分潤。</p></div>
@@ -784,30 +790,30 @@ async function setBasis(v){if(CFG.relBasis===v)return;CFG.relBasis=v;const ch=[]
 async function getLog(){try{const j=await api("getLog");S.log=j.log}catch(e){S.log=[];toast(e.message)}if(S.page==="log")render()}
 /* ───────── 外框 ───────── */
 const TABS=()=>isA()?[["profit","分潤查詢"],["wallet","錢包"],["orders","訂單查詢"],["people","關係鏈"],["import","匯入訂單"],["settings","基本設定"],["log","紀錄"]]:[["profit","分潤查詢"],["wallet","錢包"],["orders","訂單查詢"]];
-const NAVT={profit:"分潤查詢",wallet:"錢包",orders:"訂單查詢",people:"關係鏈",sales:"業務",import:"匯入訂單",settings:"基本設定",log:"紀錄"};
+const NAVT={profit:"分潤查詢",wallet:"錢包",orders:"訂單查詢",people:"關係鏈",sales:"業務",import:"匯入訂單",settings:"基本設定",log:"紀錄",inv:"庫存"};
 const NAVS={profit:"分潤",wallet:"錢包",orders:"訂單"};
-const NAVD={people:"新增人員、調整介紹關係",sales:"新增業務、LG 上的名稱、離職",import:"匯入 LG 訂單 Excel",settings:"分潤比例、發放時間、帳號",log:"操作紀錄、備註、資料庫"};
+const NAVD={people:"新增人員、調整介紹關係",sales:"新增業務、LG 上的名稱、離職",import:"匯入 LG 訂單 Excel",settings:"分潤比例、發放時間、帳號",log:"操作紀錄、備註、資料庫",inv:"試用中，之後討論"};
 const NAVG=()=>isA()?[{t:"日常",items:["profit","wallet","orders"]},{t:"資料維護",items:["people","sales","import"]},{t:"系統",items:["settings","log"]}]:[{t:"日常",items:["profit","wallet","orders"]}];
 const navBtn=(k,short)=>`<button class="${S.page===k?"on":""}" data-page="${k}" title="${NAVT[k]}">${IC[k]}<span>${short?NAVS[k]:NAVT[k]}</span></button>`;
 function openMenu(){const row=k=>`<button class="mrow ${S.page===k?"on":""}" data-page="${k}">${IC[k]}<b>${NAVT[k]}</b><small>${NAVD[k]}</small></button>`;
  let h="";
- if(isA())h+=`<div class="mh">資料維護</div>${["people","sales","import"].map(row).join("")}<div class="mh">系統</div>${["settings","log"].map(row).join("")}`;
+ if(isA())h+=`<div class="mh">資料維護</div>${["people","sales","import"].map(row).join("")}<div class="mh">系統</div>${["settings","log"].map(row).join("")}<div class="mh">之後的模組</div>${row("inv")}`;
  h+=`<div class="mh">帳號</div><p style="margin:6px 4px 0"><b>${esc(S.user.name)}</b> ${roleBadge(S.user.role)}</p><div class="mgrid"><button data-sync="1">同步</button><button data-who-me="1">我的帳號</button><button data-logout="1">登出</button></div>`;
  dlg(isA()?"更多功能":"我的",h)}
-const TITLE={profit:"分潤查詢",wallet:"錢包",people:"人員與關係鏈",sales:"業務",orders:"訂單查詢",import:"匯入訂單資料",settings:"基本設定",log:"紀錄與資料庫"};
+const TITLE={profit:"分潤查詢",wallet:"錢包",people:"人員與關係鏈",sales:"業務",orders:"訂單查詢",import:"匯入訂單資料",settings:"基本設定",log:"紀錄與資料庫",inv:"庫存（試用）"};
 function render(){
  S.mode=innerWidth<900?"pm":(S.pref||"dm");
  const app=$("#app"),lo=!S.user,detail=!lo&&(S.page==="profit"||S.page==="orders"||S.page==="wallet"||S.page==="people");
- app.className="app "+S.mode+(lo?" lo":"")+(detail?"":" nd")+(S.mode==="dm"&&S.navc?" nc":"");
+ app.className="app "+S.mode+(lo?" lo":"")+(detail?"":" nd")+(!lo&&S.page==="inv"?" inv":"")+(S.mode==="dm"&&S.navc?" nc":"");
  document.querySelectorAll("#mode button").forEach(b=>b.classList.toggle("on",b.dataset.mode===S.mode));
  $("#pt").textContent=lo?"登入":TITLE[S.page];
  const keep=document.activeElement&&document.activeElement.id==="q";
  if(lo){$("#main").innerHTML=loginView();$("#nav").innerHTML="";$("#hacct").innerHTML="";return}
  if(S.mode==="pm"){const mn=["profit","wallet","orders"];$("#nav").innerHTML=mn.map(k=>navBtn(k,1)).join("")+`<button class="${mn.includes(S.page)?"":"on"}" data-menu="1">${IC.more}<span>${isA()?"更多":"我的"}</span></button>`}
- else $("#nav").innerHTML=`<button class="navtg" data-navc="1" title="${S.navc?"展開選單":"收合選單"}" aria-label="${S.navc?"展開選單":"收合選單"}">${PNL}</button>`+(()=>{const fd=t=>!!S.gfold[t]&&!S.navc,GH=t=>`<button class="grp ${fd(t)?"f":""}" data-gfold="${t}" aria-expanded="${!fd(t)}"><span>${t}</span>${CHV}</button>`;return NAVG().map(g=>GH(g.t)+(fd(g.t)?"":g.items.map(k=>navBtn(k)).join(""))).join("")+GH("之後的模組")+(fd("之後的模組")?"":["首頁","薪資與考勤","行事曆","庫存"].map(n=>`<button class="fut" disabled><span>${n}<i class="tbd">討論</i></span></button>`).join(""))})();
+ else $("#nav").innerHTML=`<button class="navtg" data-navc="1" title="${S.navc?"展開選單":"收合選單"}" aria-label="${S.navc?"展開選單":"收合選單"}">${PNL}</button>`+(()=>{const fd=t=>!!S.gfold[t]&&!S.navc,GH=t=>`<button class="grp ${fd(t)?"f":""}" data-gfold="${t}" aria-expanded="${!fd(t)}"><span>${t}</span>${CHV}</button>`;return NAVG().map(g=>GH(g.t)+(fd(g.t)?"":g.items.map(k=>navBtn(k)).join(""))).join("")+GH("之後的模組")+(fd("之後的模組")?"":["首頁","薪資與考勤","行事曆","庫存"].map(n=>n==="庫存"&&isA()?`<button class="${S.page==="inv"?"on":""}" data-page="inv" title="庫存（試用）">${IC.inv}<span>庫存<i class="tbd">試用</i></span></button>`:`<button class="fut" disabled><span>${n}<i class="tbd">討論</i></span></button>`).join(""))})();
  $("#hacct").innerHTML=S.mode==="dm"?`<span class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></span><span class="hname"><b>${esc(S.user.name)}</b> ${roleBadge(S.user.role)}</span><button class="hb" data-sync="1">同步</button><button class="hb" data-who-me="1">我的帳號</button><button class="hb" data-logout="1">登出</button>`:"";
  const who=S.mode==="pm"?`<div class="strip"><span class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></span><span>${esc(S.user.name)}${isS()?"・"+esc(S.user.sales):""}</span></div>`:"";
- const body=S.page==="profit"?profitView():S.page==="wallet"?walletView():S.page==="people"?peopleView():S.page==="orders"?ordersView():S.page==="import"?importView():S.page==="sales"?salesView():S.page==="log"?logView():settingsView();
+ const body=S.page==="profit"?profitView():S.page==="wallet"?walletView():S.page==="people"?peopleView():S.page==="orders"?ordersView():S.page==="import"?importView():S.page==="sales"?salesView():S.page==="log"?logView():S.page==="inv"?invView():settingsView();
  $("#main").innerHTML=who+body;if(S.sync)setSync(S.sync);
  if(detail&&S.mode==="dm"&&!$("#detail").classList.contains("open")&&!$("#dbody").innerHTML)$("#dbody").innerHTML=PHT;
  if(keep){const q=$("#q");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
