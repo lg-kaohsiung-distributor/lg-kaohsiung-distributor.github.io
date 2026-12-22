@@ -366,7 +366,7 @@ function ordersView(){
  const oi=K.map(k=>({v:oc[k],c:COL[k],a:`data-st="${k}"`,on:S.st===k,l:NM[k],s:oc[k]+" 張",t:NM[k]+" "+oc[k]+" 張・"+cc[k]+" 份合約"}));
  const mm={};L.forEach(o=>{const m=o.date.slice(0,7);(mm[m]??={done:0,wait:0,cancel:0})[o.stat]++});
  const mks=Object.keys(mm).sort(),mx=Math.max(1,...mks.map(m=>mm[m].done+mm[m].wait+mm[m].cancel));
- let h=`<div class="card sc">${donut(oi,L.length,"張訂單")}${legend(oi,L.length)}</div><div class="card mbs"><h3>各月下單的完成狀況（點色塊篩選）</h3>`+(()=>{const row=m=>{const x=mm[m],t=x.done+x.wait+x.cancel;return `<div class="mb ${S.mon===m?"on":""}"><span>${+m.slice(5)} 月</span><div style="width:${t/mx*100}%;min-width:6px"><div class="mbi">${K.filter(k=>x[k]).map(k=>`<button data-mst="${m}|${k}" style="flex:${x[k]};background:${COL[k]}" title="${NM[k]} ${x[k]} 張"></button>`).join("")}</div></div><b>${t}</b></div>`};
+ let h=(isS()?`<p class="cap">只列出 ${esc(S.user.sales)} 的訂單，共 ${L.length} 張${(x=>x.length?`（含 LG 上登記為 ${x.map(esc).join("、")} 的）`:"")([...new Set(L.map(o=>o.sales))].filter(x=>x&&x!==S.user.sales))}。</p>`:"")+`<div class="card sc">${donut(oi,L.length,"張訂單")}${legend(oi,L.length)}</div><div class="card mbs"><h3>各月下單的完成狀況（點色塊篩選）</h3>`+(()=>{const row=m=>{const x=mm[m],t=x.done+x.wait+x.cancel;return `<div class="mb ${S.mon===m?"on":""}"><span>${+m.slice(5)} 月</span><div style="width:${t/mx*100}%;min-width:6px"><div class="mbi">${K.filter(k=>x[k]).map(k=>`<button data-mst="${m}|${k}" style="flex:${x[k]};background:${COL[k]}" title="${NM[k]} ${x[k]} 張"></button>`).join("")}</div></div><b>${t}</b></div>`};
   const ys=[...new Set(mks.map(m=>m.slice(0,4)))];if(ys.length<2)return mks.map(row).join("");
   const cy=ys[ys.length-1];S.yo??={};
   return ys.map(y=>{const ms=mks.filter(m=>m.startsWith(y)),n=ms.reduce((s,m)=>s+mm[m].done+mm[m].wait+mm[m].cancel,0),op=y===cy||(S.yo[y]??S.mon.startsWith(y));
@@ -386,7 +386,7 @@ const PHT='<div class="ph"><b>明細會顯示在這裡</b>點左邊任何一筆�
 function closeD(){$("#detail").classList.remove("open");$("#scrim").classList.remove("open");if(S.mode!=="pm"||!S.user){$("#dbody").innerHTML=PHT;$("#dtitle").textContent="明細"}S.sel=null;S.who=null;S.sopen=null}
 function orderDetail(id){
  const o=orders.find(x=>x.id===id);S.sel=id;const od=people[o.orderer];const orole=od?(od.dealer?"經銷商":"客人"):"不在關係鏈總表";
- let h=`<dl class="kv"><dt>狀態</dt><dd>${statTag(o.stat)}</dd><dt>訂單號</dt><dd>${o.id}</dd><dt>下單日</dt><dd>${o.date}</dd><dt>下單人</dt><dd>${esc(o.name)}（${orole}）</dd><dt>業務</dt><dd>${esc(o.sales)}</dd></dl>`;
+ let h=`<dl class="kv"><dt>狀態</dt><dd>${statTag(o.stat)}</dd><dt>訂單號</dt><dd>${o.id}</dd><dt>下單日</dt><dd>${o.date}</dd><dt>下單人</dt><dd>${esc(o.name)}（${orole}）</dd><dt>業務</dt><dd>${esc(o.sk||o.sales)}${o.sales&&o.sk!==o.sales?`（LG 登記：${esc(o.sales)}）`:""}</dd></dl>`;
  if(!o.orderer&&isDupFlag(o))h+='<div class="note">⚠ 這位客戶同名，還沒指認是哪一位，暫不計分潤。到「人員與關係鏈」的「同名待確認」指認。</div>';
  if(o.flag==="phone")h+='<div class="note">⚠ 電話和關係鏈總表不同，請確認是不是同一人（已先算入）。</div>';
  h+=`<div class="sec">合約（${o.cs.length} 份）</div>`+o.cs.map(c=>`<div class="ct"><div class="h"><b>${esc(cn(c))}</b>${cTag(c)}</div><div class="n">${c.id}</div><div class="n">方案總額 ${c.total==null?"待補":yen(c.total)}${c.done?" · 完成 "+c.done:c.inst?" · 安裝 "+c.inst:""}${c.st==="cancel"?" · 取消 "+c.cd+"（"+esc(c.why)+"）":""}</div></div>`).join("");
