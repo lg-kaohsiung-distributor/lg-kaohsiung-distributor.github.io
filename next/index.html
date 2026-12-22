@@ -196,6 +196,8 @@ details.wnote summary{cursor:pointer;color:var(--ink)}
 .mby{font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 2px}.mbyb{display:flex;gap:8px;align-items:baseline;width:100%;border:0;background:none;padding:4px 0;cursor:pointer;text-align:left;font-family:inherit}.mbyb small{font-weight:400}.mbyb:hover{color:var(--ink,#333)}
 .bform{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 10px;margin-top:6px}.bform label{display:block;font-size:12px;color:var(--mute);min-width:0}.bform input,.bform select{display:block;width:100%;box-sizing:border-box;margin-top:3px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface);color:inherit;font-size:14px;min-height:40px}
 #bmon{flex:1;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;min-height:44px;font-size:15px}.bcalc .calc{padding-left:0;padding-right:0}
+.ac2>.pill{justify-self:end}.acct.ac2{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}.ac2 .ai{color:var(--mute);font-size:12px;overflow-wrap:anywhere}.ac2 .ab{display:flex;gap:4px;justify-content:flex-end}
+@media(max-width:899px){.ac2 .ai,.ac2 .ab{grid-column:1/-1}.ac2 .ab{justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-top:4px}.ac2 .ab .btn{min-height:38px}.nacc{flex-wrap:wrap}.nacc>*{flex:1 1 100%!important}.smap,.smap tbody,.smap tr,.smap td{display:block;width:auto}.smap tr:first-child{display:none}.smap tr{padding:12px 14px;border-bottom:1px solid var(--line)}.smap tr:last-child{border-bottom:0}.smap td{border:0;padding:0}.smap td:nth-child(2){font-size:12px;color:var(--mute);margin:2px 0 8px}.smap td select{flex:1 1 100%}}
 </style></head><body>
 <div class="app pm" id="app">
 <header class="top"><div class="brand"><span class="mark">尚合雅</span><div><div class="brand-n">Shang He Ya<span class="demotag">測試版</span></div><h1 id="pt">分潤與訂單查詢</h1></div></div><div id="hacct"></div><div class="seg" id="mode" aria-label="切換版面"><button data-mode="pm">手機</button><button data-mode="dm">電腦</button></div></header>
@@ -255,7 +257,7 @@ function dropToken(){S.token="";try{localStorage.removeItem(TK)}catch(e){}}
 const hm=()=>new Date().toTimeString().slice(0,5);
 function setSync(s){S.sync=s;const el=$("#sync");if(el){el.className="sync "+(s==="busy"?"busy":s==="err"?"err":"");el.querySelector("span").textContent=s==="busy"?"同步中…":s==="err"?"連不到雲端":"已同步 "+S.syncAt}}
 async function reload(){setSync("busy");try{const d=await api("load");init(d);S.syncAt=hm();S.loaded=Date.now();S.boot=false;S.sync="";render();if(S.sel&&$("#detail").classList.contains("open"))orderDetail(S.sel)}catch(e){S.boot=false;setSync("err");if(!S.user)render();toast(e.message)}}
-async function save(action,body,ok){setSync("busy");try{await api(action,body);toast(ok||"已存到雲端");await reload();return true}catch(e){setSync("err");toast(e.message);await reload();return false}}
+async function save(action,body,ok){setSync("busy");try{await api(action,body);toast(ok||"已存到雲端");await reload();if(S.page==="sales"&&S.sopen){const y=$("#dbody").scrollTop;salesDetail(S.sopen);$("#dbody").scrollTop=y}return true}catch(e){setSync("err");toast(e.message);await reload();return false}}
 const canNames=()=>!isS()||CFG.seeNames;
 const scopeOrders=()=>isS()?orders.filter(o=>o.sk===S.user.sales):orders;
 const scopeLines=()=>isS()?lines.filter(l=>l.o.sk===S.user.sales):lines;
@@ -381,7 +383,7 @@ function ordersView(){
 /* ───────── 明細 ───────── */
 function openD(t,h){$("#dtitle").textContent=t;$("#dbody").innerHTML=h;$("#detail").classList.add("open");$("#scrim").classList.add("open");$("#dbody").scrollTop=0}
 const PHT='<div class="ph"><b>明細會顯示在這裡</b>點左邊任何一筆，就能看到怎麼來的。</div>';
-function closeD(){$("#detail").classList.remove("open");$("#scrim").classList.remove("open");$("#dbody").innerHTML=PHT;$("#dtitle").textContent="明細";S.sel=null;S.who=null}
+function closeD(){$("#detail").classList.remove("open");$("#scrim").classList.remove("open");if(S.mode!=="pm"||!S.user){$("#dbody").innerHTML=PHT;$("#dtitle").textContent="明細"}S.sel=null;S.who=null;S.sopen=null}
 function orderDetail(id){
  const o=orders.find(x=>x.id===id);S.sel=id;const od=people[o.orderer];const orole=od?(od.dealer?"經銷商":"客人"):"不在關係鏈總表";
  let h=`<dl class="kv"><dt>狀態</dt><dd>${statTag(o.stat)}</dd><dt>訂單號</dt><dd>${o.id}</dd><dt>下單日</dt><dd>${o.date}</dd><dt>下單人</dt><dd>${esc(o.name)}（${orole}）</dd><dt>業務</dt><dd>${esc(o.sales)}</dd></dl>`;
@@ -751,15 +753,18 @@ function salesView(){
  <div class="f" style="margin-top:8px"><input id="snew" placeholder="新業務的名稱"><button class="btn pri" data-snew="1">＋新增業務</button></div></section>`;
  h+=`<div class="f"><input id="q" type="search" placeholder="找業務或 LG 上的名稱" value="${esc(q)}"></div>`;
  h+='<div class="chips">'+[["on","在職",nOn],["left","離職",all.length-nOn],["all","全部",all.length]].map(x=>`<button class="chip ${sf===x[0]?"on":""}" data-sf="${x[0]}">${x[1]}<small>${x[2]}</small></button>`).join("")+"</div>";
- h+='<div class="list">'+(list.length?list.map(([id,name])=>{const L=SS[id],o=S.sopen===id,a=al[name]||[];
-  return `<div class="srow ${o?"on":""}"><button class="row" data-sopen="${id}"><span class="a">${esc(name)} <small class="mute">${id}</small></span><span class="r">${cnt[name]||0} 張</span><span class="s">${(b=>b?BT[b.t]+(b.t==="base"?"・底薪 "+(b.pay?yen(b.pay):"未填"):""):"還沒設定制度")(setAt(id,NOW_PAY))}</span><span class="rs">${L?`<span class="pill p-x">離職 ${esc(L)}</span>`:'<span class="pill p-ok">在職</span>'}</span></button>${o?`<div class="sedit">${staffForm(id)}
-  <div class="sm mute">LG 上的其他寫法（這些名稱的訂單都算 ${esc(name)}）</div><div style="margin-top:4px">${a.map(x=>`<span class="pe-chip">${esc(x)}<button data-sdelal="${id}" data-an="${esc(x)}" aria-label="移除">×</button></span>`).join("")||'<span class="cap">沒有</span>'}</div>
-  <div class="f" style="margin-top:6px"><input id="sal_${id}" placeholder="加入 LG 上的其他寫法"><button class="btn" data-saddal="${id}">加入</button></div>
-  <div class="sm mute" style="margin-top:10px">改名（舊名字會自動變成 LG 上的其他寫法，舊訂單照樣算他）</div><div class="f" style="margin-top:4px"><input id="sren_${id}" value="${esc(name)}"><button class="btn" data-sren="${id}">改名</button></div>
-  <div class="wctl" style="margin-top:8px"><button class="btn" data-sleave="${id}">${L?"恢復在職":"標記離職"}</button></div></div>`:""}</div>`}).join(""):'<div class="empty">沒有符合的業務。</div>')+"</div>";
+ h+='<div class="list">'+(list.length?list.map(([id,name])=>{const L=SS[id],o=S.sopen===id;
+  return `<div class="srow"><button class="row ${o?"on":""}" data-sopen="${id}"><span class="a">${esc(name)} <small class="mute">${id}</small></span><span class="r">${cnt[name]||0} 張</span><span class="s">${(b=>b?BT[b.t]+(b.t==="base"?"・底薪 "+(b.pay?yen(b.pay):"未填"):""):"還沒設定制度")(setAt(id,NOW_PAY))}</span><span class="rs">${L?`<span class="pill p-x">離職 ${esc(L)}</span>`:'<span class="pill p-ok">在職</span>'}</span></button></div>`}).join(""):'<div class="empty">沒有符合的業務。</div>')+"</div>";
  if(un2.length){const opts=all.map(([id,nm])=>`<option value="${id}">${esc(nm)}${SS[id]?"（離職）":""}</option>`).join(""),lim=S.lim||30;
-  h+=`<div class="hd"><h2>還沒對應的 LG 業務名稱（${un2.length}）</h2></div><p class="cap" style="margin:0 4px 6px">訂單上有、但不在業務名單裡。歸到現有業務，或新增成一位業務。</p><table class="tbl stbl"><tr><th>LG 上的名稱</th><th>訂單</th><th>處理</th></tr>${un2.slice(0,lim).map(([n,c],i)=>`<tr><td><b>${esc(n)}</b></td><td>${c} 張</td><td><div class="f" style="margin:0;flex-wrap:wrap"><select id="smap_${i}">${opts}</select><button class="btn" data-smap="${i}" data-an="${esc(n)}">歸到這位</button><button class="btn" data-snewfrom="1" data-an="${esc(n)}">新增為業務</button></div></td></tr>`).join("")}</table>${un2.length>lim?'<button class="more" data-more="1">再看更多</button>':""}`}
+  h+=`<div class="hd"><h2>還沒對應的 LG 業務名稱（${un2.length}）</h2></div><p class="cap" style="margin:0 4px 6px">訂單上有、但不在業務名單裡。歸到現有業務，或新增成一位業務。</p><table class="tbl stbl smap"><tr><th>LG 上的名稱</th><th>訂單</th><th>處理</th></tr>${un2.slice(0,lim).map(([n,c],i)=>`<tr><td><b>${esc(n)}</b></td><td>${c} 張</td><td><div class="f" style="margin:0;flex-wrap:wrap"><select id="smap_${i}">${opts}</select><button class="btn" data-smap="${i}" data-an="${esc(n)}">歸到這位</button><button class="btn" data-snewfrom="1" data-an="${esc(n)}">新增為業務</button></div></td></tr>`).join("")}</table>${un2.length>lim?'<button class="more" data-more="1">再看更多</button>':""}`}
  return h}
+/* 業務設定：電腦版在右側面板，手機版從下方滑出 */
+function salesDetail(id){const name=SALESMAP[id];if(!name){closeD();return}S.sopen=id;const L=SS[id],a=Object.entries(AL).filter(x=>x[1]===name).map(x=>x[0]);
+ openD(name+" "+id,`<div class="dpad">${staffForm(id)}
+ <div class="sec">LG 上的其他寫法</div><p class="cap">這些名稱的訂單都算 ${esc(name)}。</p><div>${a.map(x=>`<span class="pe-chip">${esc(x)}<button data-sdelal="${id}" data-an="${esc(x)}" aria-label="移除">×</button></span>`).join("")||'<span class="cap">沒有</span>'}</div>
+ <div class="f"><input id="sal_${id}" placeholder="加入 LG 上的其他寫法"><button class="btn" data-saddal="${id}">加入</button></div>
+ <div class="sec">改名</div><p class="cap">舊名字會自動變成 LG 上的其他寫法，舊訂單照樣算他。</p><div class="f"><input id="sren_${id}" value="${esc(name)}"><button class="btn" data-sren="${id}">改名</button></div>
+ <div class="sec">在職狀態</div><div class="row2"><span>${L?"離職日 "+esc(L):"在職"}</span><button class="btn" data-sleave="${id}">${L?"恢復在職":"標記離職"}</button></div></div>`)}
 async function saveSales(mut,msg){const sm={...SALESMAP},al={...AL},ss={...SS};mut(sm,al,ss);
  const sales=Object.entries(sm).map(([id,name])=>({id,name,left:ss[id]||"",al:Object.entries(al).filter(([a,b])=>b===name).map(([a])=>a)}));
  return save("saveSales",{sales,note:msg},msg)}
@@ -773,8 +778,8 @@ function settingsView(){
 h+=`<div class="card"><h2>關係生效日</h2><p class="cap">調整介紹人並選「從某天起生效」時，用訂單的哪個日期判斷要套舊的還是新的關係？</p><div class="chips"><button class="chip ${CFG.relBasis!=="done"?"on":""}" data-relbasis="order">訂單的下單日</button><button class="chip ${CFG.relBasis==="done"?"on":""}" data-relbasis="done">訂單的完成日</button></div><div class="ex">${CFG.relBasis==="done"?"依完成日：訂單裡最晚完成的那份合約的完成日；還沒完成的訂單先用現在的關係。":"依下單日：訂單的下單日期。"}<br>目前有 <b>${Object.keys(REL).length}</b> 位的介紹人有改過日期紀錄；切換後，這些人所牽涉的訂單會重新套用關係。</div></div>`;
  h+=ruleCard();
  h+=`<div class="card"><h2>業務端權限</h2><div class="set"><label>業務端可以看到領款人姓名與金額</label><button class="sw ${CFG.seeNames?"on":""}" data-seenames="1" role="switch" aria-checked="${CFG.seeNames}" aria-label="業務端看領款人"></button><small>關掉時，業務端只看到自己訂單的分潤合計。</small></div></div>`;
- h+=`<div class="card"><h2>帳號</h2>${S.accts.map(a=>`<div class="acct"><span><b>${esc(a.name)}</b> ${roleBadge(a.role)}</span><span class="pill ${a.on?"p-ok":"p-x"}">${a.on?"啟用":"停用"}</span><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${(a.role==="dev"&&S.user.role!=="dev")?"":`<button class="btn" data-resetpw="${esc(a.id)}">改密碼</button>`}${a.email===undefined||(a.role==="dev"&&S.user.role!=="dev")?"":`<button class="btn" data-b="acctedit" data-id="${esc(a.id)}">編輯</button>`}${(a.role==="dev"||a.id===S.user.id)?"":`<button class="btn" data-toggle="${esc(a.id)}">${a.on?"停用":"啟用"}</button>${a.used===false?`<button class="btn" data-b="acctdel" data-id="${esc(a.id)}">刪除</button>`:""}`}</span></div><div class="sm mute" style="margin:-6px 0 4px">帳號 ${esc(a.id)}${a.email?" · "+esc(a.email):""}${a.sales?" · 對應業務 "+esc(a.sales):""}</div>`).join("")}
- <div class="f" style="margin-top:10px"><input id="nid" placeholder="登入帳號（英數）" autocapitalize="off"><input id="nname" placeholder="名稱"><select id="nrole"><option value="sales">業務端</option><option value="admin">管理端</option></select></div><div class="f" style="margin-top:8px"><select id="nsales" style="flex:1"><option value="">對應業務（業務端才選）</option>${SALES.map(s=>`<option>${esc(s)}</option>`).join("")}</select></div><div class="f" style="margin-top:8px"><input id="nmail" type="email" placeholder="信箱（可不填，填了也能用來登入）" autocapitalize="off"></div><div class="f" style="margin-top:8px"><input id="npw" type="text" placeholder="初始密碼（至少 6 碼）" autocomplete="off"><button class="btn pri" data-addacct="1">新增</button></div><p class="cap" style="margin-top:6px">業務端帳號要對應一位業務，登入後只看到那位業務經手的訂單。管理端與開發者都能新增；密碼請私下交給本人，登入後可自己改。</p><p class="cap">還沒登入過的帳號可以刪除（例如建錯了）；登入過的只能停用，但名稱、信箱、對應業務都能按「編輯」修改。</p></div>`;
+ h+=`<div class="card"><h2>帳號</h2>${S.accts.map(a=>`<div class="acct ac2"><span><b>${esc(a.name)}</b> ${roleBadge(a.role)}</span><span class="pill ${a.on?"p-ok":"p-x"}">${a.on?"啟用":"停用"}</span><small class="ai">帳號 ${esc(a.id)}${a.email?" · "+esc(a.email):""}${a.sales?" · 對應業務 "+esc(a.sales):""}</small><span class="ab">${(a.role==="dev"&&S.user.role!=="dev")?"":`<button class="btn" data-resetpw="${esc(a.id)}">改密碼</button>`}${a.email===undefined||(a.role==="dev"&&S.user.role!=="dev")?"":`<button class="btn" data-b="acctedit" data-id="${esc(a.id)}">編輯</button>`}${(a.role==="dev"||a.id===S.user.id)?"":`<button class="btn" data-toggle="${esc(a.id)}">${a.on?"停用":"啟用"}</button>${a.used===false?`<button class="btn" data-b="acctdel" data-id="${esc(a.id)}">刪除</button>`:""}`}</span></div>`).join("")}
+ <div class="f nacc" style="margin-top:10px"><input id="nid" placeholder="登入帳號（英數）" autocapitalize="off"><input id="nname" placeholder="名稱"><select id="nrole"><option value="sales">業務端</option><option value="admin">管理端</option></select></div><div class="f" style="margin-top:8px"><select id="nsales" style="flex:1"><option value="">對應業務（業務端才選）</option>${SALES.map(s=>`<option>${esc(s)}</option>`).join("")}</select></div><div class="f" style="margin-top:8px"><input id="nmail" type="email" placeholder="信箱（可不填，填了也能用來登入）" autocapitalize="off"></div><div class="f" style="margin-top:8px"><input id="npw" type="text" placeholder="初始密碼（至少 6 碼）" autocomplete="off"><button class="btn pri" data-addacct="1">新增</button></div><p class="cap" style="margin-top:6px">業務端帳號要對應一位業務，登入後只看到那位業務經手的訂單。管理端與開發者都能新增；密碼請私下交給本人，登入後可自己改。</p><p class="cap">還沒登入過的帳號可以刪除（例如建錯了）；登入過的只能停用，但名稱、信箱、對應業務都能按「編輯」修改。</p></div>`;
  h+='<div class="fut-card"><b>之後的設定</b>（待後續討論）：薪資與考勤規則、行事曆、庫存。</div>';
  return h;
 }
@@ -848,8 +853,8 @@ function bonusDetail(name){const x=bonusOf(name,S.bm);S.bw=name;render();
  openD(name+" · "+(+S.bm.slice(5))+" 月獎金",`<dl class="kv"><dt>制度</dt><dd>${x.set?BT[x.set.t]:"未設定"}</dd><dt>完成件數</dt><dd>${x.n} 件</dd><dt>方案總額</dt><dd>${yen(x.amt)}</dd><dt>獎金合計</dt><dd><b>${x.b?yen(x.b.sum):"—"}</b></dd></dl>${x.b?bonusRows(x)+`<div class="dpad">${payLine(x)}${bonusHint(x)}</div>`:`<div class="note">${noRule(x)}。</div>`}${bonusCsHtml(x)}`)}
 /* 業務頁：每位業務的制度與底薪 */
 function staffForm(id){const hist=(SB[id]||[]).slice().sort((a,b)=>a.from<b.from?1:-1),c=setAt(id,NOW_PAY)||hist[0]||{t:"",pay:0};
- return `<div class="sm mute">獎金制度與底薪</div><div class="bform"><label>制度<select id="bst_${id}"><option value="">請選擇</option>${Object.entries(BT).map(([k,v])=>`<option value="${k}" ${c.t===k?"selected":""}>${v}</option>`).join("")}</select></label><label>每月底薪（元）<input type="number" min="0" step="100" id="bsp_${id}" value="${c.pay||""}" placeholder="無底薪不用填"></label><label>從哪個月起<input type="month" id="bsf_${id}" value="${hist.length?NOW_PAY:"2026-01"}"></label></div>
- <div class="f" style="margin:8px 0 12px"><button class="btn pri" data-b="staff" data-id="${id}">儲存</button></div>${hist.length?`<div class="cap" style="margin-bottom:12px">${hist.map(x=>`${x.from.replace("-","/")} 起：${BT[x.t]}${x.t==="base"?"，底薪 "+(x.pay?yen(x.pay):"未填"):""} <button class="lnk" data-b="staffdel" data-id="${id}" data-from="${x.from}">刪除</button>`).join("<br>")}</div>`:""}`}
+ return `<div class="bform"><label>制度<select id="bst_${id}"><option value="">請選擇</option>${Object.entries(BT).map(([k,v])=>`<option value="${k}" ${c.t===k?"selected":""}>${v}</option>`).join("")}</select></label><label>每月底薪（元）<input type="number" min="0" step="100" id="bsp_${id}" value="${c.pay||""}" placeholder="無底薪不用填"></label><label>從哪個月起<input type="month" id="bsf_${id}" value="${hist.length?NOW_PAY:"2026-01"}"></label></div>
+ <div class="f"><button class="btn pri" data-b="staff" data-id="${id}">儲存制度與底薪</button></div>${hist.length?`<div class="cap">${hist.map(x=>`${x.from.replace("-","/")} 起：${BT[x.t]}${x.t==="base"?"，底薪 "+(x.pay?yen(x.pay):"未填"):""} <button class="lnk" data-b="staffdel" data-id="${id}" data-from="${x.from}">刪除</button>`).join("<br>")}</div>`:""}`}
 /* 基本設定：規則版本 */
 const ruleSum=(t,r)=>(t==="nob"?`銷售 ${r.pct/10}%；`:"")+`每 10 件一段 ${r.tiers.join("／")}`+(t==="nob"?`，滿 ${r.all} 件全部以 ${r.allAmt} 計算`:"")+`；達成${t==="base"?"（累積）":"（取最高）"} ${r.goals.map(g=>g[0]+" 件 "+yen(g[1])).join("、")}；一馬當先滿 ${r.race} 件，${r.prize.map(yen).join("／")}`;
 function ruleCard(){return `<div class="card"><h2>業務獎金規則</h2><p class="cap">沒有變動就一直沿用上一版，不用每個月重填。有變動時按「新增一版」，選從哪個月起，只改有變的數字；之前月份仍用舊規則計算。</p>${["base","nob"].map(t=>{const L=BR[t].slice().sort((a,b)=>a.from<b.from?1:-1),cur=ruleAt(t,NOW_PAY);
@@ -893,7 +898,7 @@ function openMenu(){const row=k=>`<button class="mrow ${S.page===k?"on":""}" dat
 const TITLE={get bonus(){return NAVT.bonus},profit:"分潤查詢",wallet:"錢包",people:"人員與關係鏈",sales:"業務",orders:"訂單查詢",import:"匯入訂單資料",settings:"基本設定",log:"紀錄與資料庫",inv:"庫存（試用）"};
 function render(){
  S.mode=innerWidth<900?"pm":(S.pref||"dm");
- const app=$("#app"),lo=!S.user,detail=!lo&&(S.page==="profit"||S.page==="orders"||S.page==="wallet"||S.page==="people"||(S.page==="bonus"&&!isS()));
+ const app=$("#app"),lo=!S.user,detail=!lo&&(S.page==="profit"||S.page==="orders"||S.page==="wallet"||S.page==="people"||S.page==="sales"||(S.page==="bonus"&&!isS()));
  app.className="app "+S.mode+(lo?" lo":"")+(detail?"":" nd")+(!lo&&S.page==="inv"?" inv":"")+(S.mode==="dm"&&S.navc?" nc":"");
  document.querySelectorAll("#mode button").forEach(b=>b.classList.toggle("on",b.dataset.mode===S.mode));
  $("#pt").textContent=lo?"登入":TITLE[S.page];
@@ -982,7 +987,7 @@ document.addEventListener("click",e=>{
   const ch=orders.filter(o=>before.get(o.id)!==o.orderer+"|"+o.chain.join()).map(o=>({i:o.id,p:o.orderer||"",h:o.chain}));
   save("saveRel",{people:r.list,acc:r.acc,orders:ch,relReset:rr,hist:{kind:"關係鏈",file:r.file+(R.eff==="from"?"（"+R.effDate+" 起生效）":""),n:Object.keys(people).length,c:r.nNew,upd:r.nUp+r.nRole+r.nPay}},"關係鏈已更新，"+im.n+" 張訂單的分潤重算")}
  else if(d.relbasis){setBasis(d.relbasis)}
- else if(d.sopen){S.sopen=S.sopen===d.sopen?null:d.sopen;render()}
+ else if(d.sopen){salesDetail(d.sopen);render()}
  else if(d.sf){S.sf=d.sf;render()}
  else if(d.monall){S.mon="all";S.lim=30;render()}
  else if(d.yr){S.yo??={};S.yo[d.yr]=!(S.yo[d.yr]??S.mon.startsWith(d.yr));render()}
