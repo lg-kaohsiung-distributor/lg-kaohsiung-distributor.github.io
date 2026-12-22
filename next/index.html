@@ -232,9 +232,9 @@ function init(d){TODAY=d.today||TODAY;NOW_PAY=TODAY.slice(0,7);setPER();
  CATS={};orders.forEach(o=>o.cs.forEach(c=>{if(c.cat)CATS[c.model]=c.cat}));
  SALES=d.sales||[];NOTES=d.notes||[];S.accts=d.accts||[];S.hist=d.hist||[];S.sheetUrl=d.sheetUrl||"";S.user=d.me;
  S.pay={};Object.entries(d.pay||{}).forEach(([pid,m])=>Object.entries(m).forEach(([mo,v])=>{S.pay[pid+"|"+mo]={st:v[0],why:v[1]||"",by:v[2]||"",at:v[3]||""}}));
- S.vis=d.vis||{};S.plog=d.plog||[];BR=d.BR||BR0;SB=d.SB||{};RK=d.rk||{};if(isS()&&S.page==="profit")S.page="bonus";rebuild()}
+ S.vis=d.vis||{};S.plog=d.plog||[];BR=d.BR||BR0;SB=d.SB||{};RK=d.rk||{};if(isS()&&!["bonus","wallet","orders"].includes(S.page))S.page="bonus";rebuild()}
 const ser=o=>({i:o.id,d:o.date,n:o.name,t:o.typ,s:o.sales,p:o.orderer||"",f:o.flag||"",h:o.chain,c:o.cs.map(c=>[c.id,c.model,c.cat,c.pol,c.total,c.st,c.inst,c.done,c.cd,c.why])});
-const addM=(ym,n)=>{let[y,m]=ym.split("-").map(Number);m+=n;while(m>12){m-=12;y++}return y+"-"+String(m).padStart(2,"0")};
+const addM=(ym,n)=>{let[y,m]=ym.split("-").map(Number);m+=n;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+"-"+String(m).padStart(2,"0")};
 const ostatus=o=>{const a=o.cs.filter(c=>c.st!=="cancel");return!a.length?"cancel":a.every(c=>c.done)?"done":"wait"};
 const period=c=>{if(c.st==="cancel")return null;if(!c.done)return"est";const p=addM(c.done.slice(0,7),CFG.lag);return p<NOW_PAY?"paid":p===NOW_PAY?"now":"next"};
 let lines=[];
@@ -799,15 +799,15 @@ async function setBasis(v){if(CFG.relBasis===v)return;CFG.relBasis=v;const ch=[]
 async function getLog(){try{const j=await api("getLog");S.log=j.log}catch(e){S.log=[];toast(e.message)}if(S.page==="log")render()}
 /* ───────── 業務獎金 ─────────
    和介紹人分潤是兩套規則。一件＝一份合約，依完成月份計算；2.5% 用方案總額。
-   BR：兩種制度各自的規則版本（from＝從哪個月起，沒改就一直沿用）；SB：每位業務的制度與底薪（同樣依月份）。
+   BR：兩種制度各自的規則版本（from＝從哪個月起，沒改就一直沿用；比最早一版更早的月份也用最早一版）。
+   SB：每位業務的制度與底薪（從設定的月份開始算，之前不算）。兩者分開：某月先看業務是哪一制，再用該制當月的規則。
    名次由後端算（業務端拿不到別人的件數），前端只負責換算金額。 */
 const BT={base:"有底薪",nob:"無底薪"};
-const BR0={base:[{from:"2000-01",tiers:[300,400,500,600],goals:[[10,3000],[30,8000],[50,10000]],race:50,prize:[10000,8000,5000]}],
+const BR0={base:[{from:"2026-12",tiers:[300,400,500,600],goals:[[10,3000],[30,8000],[50,10000]],race:50,prize:[10000,8000,5000]}],
  nob:[{from:"2026-12",pct:25,tiers:[500,600,700,800,900,1000],all:51,allAmt:1000,goals:[[31,8000],[51,15000]],race:51,prize:[10000,8000,5000]}]};
 let BR=BR0,SB={},RK={};
 const lastFrom=(list,m)=>(list||[]).filter(x=>x.from<=m).sort((a,b)=>a.from<b.from?1:-1)[0]||null;
-const ruleAt=(t,m)=>lastFrom(BR[t],m),setAt=(sid,m)=>lastFrom(SB[sid],m);
-const fromLab=f=>f<"2001"?"一開始":f.replace("-","/")+" 起";
+const ruleAt=(t,m)=>lastFrom(BR[t],m)||BR[t].slice().sort((a,b)=>a.from<b.from?-1:1)[0],setAt=(sid,m)=>lastFrom(SB[sid],m);
 const sidOf=n=>Object.keys(SALESMAP).find(k=>SALESMAP[k]===n)||"";
 function calcBonus(t,r,n,amt,rank){
  const sale=t==="nob"?Math.round(amt*r.pct/1000):0,all=t==="nob"&&n>=r.all;
@@ -832,58 +832,61 @@ function bonusRows(x){if(!x.b)return"";const r=x.rule,b=x.b,L=(t,v,s)=>`<div cla
  +L("一馬當先",b.race,x.rank&&b.race?`${BT[x.set.t]}第 ${x.rank} 名`:x.n>=r.race?"沒有進前三名":`滿 ${r.race} 件才能排名`)}
 function bonusCsHtml(x){return `<div class="sec">算進來的合約（${x.n} 份）</div>`+(x.cs.length?x.cs.slice().sort((a,b)=>a.c.done<b.c.done?1:-1).map(({o,c})=>`<div class="ct"><div class="h"><b>${esc(cn(c))}</b><span>${c.total==null?"待補":yen(c.total)}</span></div><div class="n">${esc(o.name)} · 完成 ${c.done}</div></div>`).join(""):'<p class="cap" style="padding:8px 0">這個月還沒有完成的合約。</p>')}
 const nextSet=x=>x.set?null:(SB[x.sid]||[]).slice().sort((a,b)=>a.from<b.from?-1:1)[0]||null;   // 有設定，但從之後的月份才開始
-const noRule=x=>{const f=nextSet(x);if(!x.set&&!f)return"還沒設定有底薪或無底薪";const t=(x.set||f).t,a=[f?f.from:"",BR[t].map(r=>r.from).sort()[0]].sort()[1];
- return `已設定為${BT[t]}，從 ${a.replace("-","/")} 開始計算，${+x.m.slice(5)} 月完成的不算獎金`};
+const noRule=x=>{const f=nextSet(x);return f?`已設定為${BT[f.t]}，從 ${f.from.replace("-","/")} 開始計算，${+x.m.slice(5)} 月完成的不算獎金`:"還沒設定有底薪或無底薪"};
+const ruleNote=(t,m)=>{const r=ruleAt(t,m);return `用 ${r.from.replace("-","/")} 起的規則${r.from>m?"（沒有更早的版本，先沿用最早一版）":""}`};
 const payLine=x=>x.set&&x.set.t==="base"&&x.set.pay?`<div class="ex">底薪 ${yen(x.set.pay)} ＋ 獎金 ${yen(x.b?x.b.sum:0)} ＝ <b>${yen(x.set.pay+(x.b?x.b.sum:0))}</b>（還沒算請假、遲到與勞健保）</div>`:"";
 function bonusView(){const ms=bmon(),m=S.bm;
  if(isS()){const x=bonusOf(S.user.sales,m);
   return bmSel(ms)+`<section class="card hero"><div><div class="lb">我的獎金 · ${+m.slice(5)} 月${m===NOW_PAY?"（累計到今天）":""}</div><div class="amt">${x.b?yen(x.b.sum):"—"}</div><div class="sub">完成 ${x.n} 件${x.set?"・"+BT[x.set.t]:""}</div></div></section>`
   +(x.b?`<div class="card">${payLine(x)}${bonusHint(x)}<div class="bcalc">${bonusRows(x)}</div></div>`:`<div class="note">${noRule(x)}${x.set||nextSet(x)?"。":"，請找管理者設定。"}</div>`)
-  +`<div class="card">${bonusCsHtml(x)}</div><p class="cap">一件＝一份合約，算在完成的那個月。名次會跟著其他人的件數變動。</p>`}
+  +`<div class="card">${bonusCsHtml(x)}</div><p class="cap">一件＝一份合約，算在完成的那個月。${x.b?ruleNote(x.set.t,m)+"。":""}名次會跟著其他人的件數變動。</p>`}
  const names=[...new Set([...Object.entries(SALESMAP).filter(([id])=>id!=="S00"&&(!SS[id]||SS[id].slice(0,7)>=m)&&SB[id]).map(e=>e[1]),...orders.filter(o=>o.cs.some(c=>c.st!=="cancel"&&c.done&&c.done.slice(0,7)===m)).map(o=>o.sk)])];
  const X=names.map(n=>bonusOf(n,m)).sort((a,b)=>(b.b?b.b.sum:-1)-(a.b?a.b.sum:-1)||b.n-a.n),sum=X.reduce((a,x)=>a+(x.b?x.b.sum:0),0),un=X.filter(x=>!x.set&&!nextSet(x));
  let h=bmSel(ms)+`<section class="card hero"><div><div class="lb">業務獎金 · ${+m.slice(5)} 月完成${m===NOW_PAY?"（累計到今天）":""}</div><div class="amt">${yen(sum)}</div><div class="sub">${X.reduce((a,x)=>a+x.n,0)} 件・${X.length} 位業務，不含底薪</div></div></section>`;
  if(un.length)h+=`<div class="note">有 ${un.length} 位還沒設定有底薪或無底薪，先不計算。<button class="lnk" data-page="sales">到「業務」設定</button></div>`;
  h+='<div class="list">'+(X.map(x=>`<button class="row ${S.bw===x.name?"on":""}" data-b="who" data-n="${esc(x.name)}"><span class="a">${esc(x.name)}${x.b&&x.b.race?` <span class="pill p-ok">第 ${x.rank} 名</span>`:""}</span><span class="r">${x.b?yen(x.b.sum):"—"}</span><span class="s">${x.b?BT[x.set.t]:x.set||nextSet(x)?BT[(x.set||nextSet(x)).t]+"・這個月還沒開始算":"未設定"}</span><span class="rs">${x.n} 件</span></button>`).join("")||'<div class="empty">這個月還沒有完成的合約。</div>')+"</div>";
- h+=`<div class="card"><h3>${+m.slice(5)} 月用的規則</h3>${["base","nob"].map(t=>{const r=ruleAt(t,m);return `<p class="cap">${BT[t]}：${r?fromLab(r.from)+"的版本":"這個月還沒開始適用"}</p>`}).join("")}<p class="cap">規則沒變就自動沿用，不用每個月重填。有變動時再新增一版。</p><button class="btn" data-page="settings">查看或修改規則</button></div>`;
+ h+=`<div class="card"><h3>${+m.slice(5)} 月用的規則</h3>${["base","nob"].map(t=>`<p class="cap">${BT[t]}：${ruleNote(t,m)}</p>`).join("")}<p class="cap">規則沒變就自動沿用，不用每個月重填。有變動時再新增一版。</p><button class="btn" data-page="settings">查看或修改規則</button></div>`;
  return h+tryCard()}
-function tryCard(){const T=S.bt||(S.bt={t:"base",n:10,amt:420000,rank:0}),r=ruleAt(T.t,S.bm)||BR[T.t].slice().sort((a,b)=>a.from<b.from?-1:1)[0],b=calcBonus(T.t,r,T.n,T.amt,T.rank);
- return `<div class="card"><h3>獎金試算</h3><div class="bform"><label>制度<select data-bt="t">${Object.entries(BT).map(([k,v])=>`<option value="${k}" ${T.t===k?"selected":""}>${v}</option>`).join("")}</select></label><label>完成件數<input type="number" min="0" max="999" data-bt="n" value="${T.n}"></label>${T.t==="nob"?`<label>本月銷售總額<input type="number" min="0" data-bt="amt" value="${T.amt}"></label>`:""}<label>名次<select data-bt="rank">${["沒有","第 1 名","第 2 名","第 3 名"].map((v,i)=>`<option value="${i}" ${T.rank===i?"selected":""}>${v}</option>`).join("")}</select></label></div><div class="ex" id="btout">${tryOut(T.t,b)}</div></div>`}
-const tryOut=(t,b)=>(t==="nob"?`銷售 ${yen(b.sale)} ＋ `:"")+`加碼 ${yen(b.tier)} ＋ 達成 ${yen(b.goal)} ＋ 一馬當先 ${yen(b.race)} ＝ <b>${yen(b.sum)}</b>`;
+function tryCard(){const T=S.bt||(S.bt={t:"base",n:10,amt:420000,rank:0});
+ return `<div class="card"><h3>獎金試算</h3><p class="cap">同樣的件數，用每一版規則各算一次，方便比較規則改變前後。</p><div class="bform"><label>制度<select data-bt="t">${Object.entries(BT).map(([k,v])=>`<option value="${k}" ${T.t===k?"selected":""}>${v}</option>`).join("")}</select></label><label>完成件數<input type="number" min="0" max="999" data-bt="n" value="${T.n}"></label>${T.t==="nob"?`<label>當月銷售總額<input type="number" min="0" data-bt="amt" value="${T.amt}"></label>`:""}<label>名次<select data-bt="rank">${["沒有","第 1 名","第 2 名","第 3 名"].map((v,i)=>`<option value="${i}" ${T.rank===i?"selected":""}>${v}</option>`).join("")}</select></label></div><div id="btout">${tryOut()}</div></div>`}
+const tryOut=()=>{const T=S.bt,use=ruleAt(T.t,S.bm);return verList(T.t).map(({r,span})=>{const b=calcBonus(T.t,r,T.n,T.amt,T.rank);return `<div class="ex"><b>${span}</b>${r===use?`（${+S.bm.slice(5)} 月用這版）`:""}<br>${T.t==="nob"?`銷售 ${yen(b.sale)} ＋ `:""}加碼 ${yen(b.tier)} ＋ 達成 ${yen(b.goal)} ＋ 一馬當先 ${yen(b.race)} ＝ <b>${yen(b.sum)}</b></div>`}).join("")};
 function bonusDetail(name){const x=bonusOf(name,S.bm);S.bw=name;render();
- openD(name+" · "+(+S.bm.slice(5))+" 月獎金",`<dl class="kv"><dt>制度</dt><dd>${x.set||nextSet(x)?BT[(x.set||nextSet(x)).t]:"未設定"}</dd><dt>完成件數</dt><dd>${x.n} 件</dd><dt>方案總額</dt><dd>${yen(x.amt)}</dd><dt>獎金合計</dt><dd><b>${x.b?yen(x.b.sum):"—"}</b></dd></dl>${x.b?bonusRows(x)+`<div class="dpad">${payLine(x)}${bonusHint(x)}</div>`:`<div class="note">${noRule(x)}。</div>`}${bonusCsHtml(x)}`)}
+ openD(name+" · "+(+S.bm.slice(5))+" 月獎金",`<dl class="kv"><dt>制度</dt><dd>${x.set||nextSet(x)?BT[(x.set||nextSet(x)).t]:"未設定"}</dd>${x.b?`<dt>規則</dt><dd>${ruleNote(x.set.t,x.m)}</dd>`:""}<dt>完成件數</dt><dd>${x.n} 件</dd><dt>方案總額</dt><dd>${yen(x.amt)}</dd><dt>獎金合計</dt><dd><b>${x.b?yen(x.b.sum):"—"}</b></dd></dl>${x.b?bonusRows(x)+`<div class="dpad">${payLine(x)}${bonusHint(x)}</div>`:`<div class="note">${noRule(x)}。</div>`}${bonusCsHtml(x)}`)}
 /* 業務頁：每位業務的制度與底薪 */
 function staffForm(id){const hist=(SB[id]||[]).slice().sort((a,b)=>a.from<b.from?1:-1),c=setAt(id,NOW_PAY)||hist[0]||{t:"",pay:0};
  return `<div class="bform"><label>制度<select id="bst_${id}"><option value="">請選擇</option>${Object.entries(BT).map(([k,v])=>`<option value="${k}" ${c.t===k?"selected":""}>${v}</option>`).join("")}</select></label><label>每月底薪（元）<input type="number" min="0" step="100" id="bsp_${id}" value="${c.pay||""}" placeholder="無底薪不用填"></label><label>從哪個月起<input type="month" id="bsf_${id}" value="${hist.length?NOW_PAY:"2026-01"}"></label></div>
- <div class="f"><button class="btn pri" data-b="staff" data-id="${id}">儲存制度與底薪</button></div><p class="cap">獎金從選的月份開始算，之前完成的不算。無底薪的規則從 ${BR.nob.map(r=>r.from).sort()[0].replace("-","/")} 起實施，選更早的月份也是從那時開始。</p>${hist.length?`<div class="cap">${hist.map(x=>`${x.from.replace("-","/")} 起：${BT[x.t]}${x.t==="base"?"，底薪 "+(x.pay?yen(x.pay):"未填"):""} <button class="lnk" data-b="staffdel" data-id="${id}" data-from="${x.from}">刪除</button>`).join("<br>")}</div>`:""}`}
+ <div class="f"><button class="btn pri" data-b="staff" data-id="${id}">儲存制度與底薪</button></div><p class="cap">獎金從選的月份開始算，之前完成的不算。每個月用「基本設定」裡當月適用的獎金規則。</p>${hist.length?`<div class="cap">${hist.map(x=>`${x.from.replace("-","/")} 起：${BT[x.t]}${x.t==="base"?"，底薪 "+(x.pay?yen(x.pay):"未填"):""} <button class="lnk" data-b="staffdel" data-id="${id}" data-from="${x.from}">刪除</button>`).join("<br>")}</div>`:""}`}
 /* 基本設定：規則版本 */
 const ruleSum=(t,r)=>(t==="nob"?`銷售 ${r.pct/10}%；`:"")+`每 10 件一段 ${r.tiers.join("／")}`+(t==="nob"?`，滿 ${r.all} 件全部以 ${r.allAmt} 計算`:"")+`；達成${t==="base"?"（累積）":"（取最高）"} ${r.goals.map(g=>g[0]+" 件 "+yen(g[1])).join("、")}；一馬當先滿 ${r.race} 件，${r.prize.map(yen).join("／")}`;
-function ruleCard(){return `<div class="card"><h2>業務獎金規則</h2><p class="cap">沒有變動就一直沿用上一版，不用每個月重填。有變動時按「新增一版」，選從哪個月起，只改有變的數字；之前月份仍用舊規則計算。</p>${["base","nob"].map(t=>{const L=BR[t].slice().sort((a,b)=>a.from<b.from?1:-1),cur=ruleAt(t,NOW_PAY);
- return `<div class="sale"><div class="row2"><b>${BT[t]}</b><button class="btn" data-b="rule" data-t="${t}">新增一版</button></div>${L.map(r=>`<p class="cap" style="margin-top:6px"><b>${fromLab(r.from)}</b> ${r===cur?'<span class="pill p-ok">使用中</span>':r.from>NOW_PAY?`<span class="pill p-wait">還沒開始</span> <button class="lnk" data-b="ruledel" data-t="${t}" data-from="${r.from}">刪除</button>`:'<span class="pill p-x">舊版</span>'}<br>${ruleSum(t,r)}</p>`).join("")}</div>`}).join("")}</div>`}
-function ruleDlg(t){const r=lastFrom(BR[t],"9999-12"),I=(k,v,l)=>`<label>${l}<input type="number" min="0" step="${k==="pct"?"0.1":"1"}" data-r="${k}" value="${v}"></label>`;
- dlg(BT[t]+"：新增一版規則",`<p class="cap">已帶入最近一版，只改有變的數字。</p><div class="bform"><label>從哪個月起<input type="month" id="rfrom" value="${addM(NOW_PAY,1)}"></label>${t==="nob"?I("pct",r.pct/10,"銷售獎金（%）"):""}</div>
+/* 各版本與適用期間，新的在前；最早一版也用在更早的月份 */
+function verList(t){const L=BR[t].slice().sort((a,b)=>a.from<b.from?-1:1),f=m=>m.replace("-","/");return L.map((r,i)=>({r,span:L[i+1]?(e=>e===r.from?f(e):`${f(r.from)}–${f(e)}`)(addM(L[i+1].from,-1)):`${f(r.from)} 起`,first:i===0})).reverse()}
+function ruleCard(){return `<div class="card"><h2>業務獎金規則</h2><p class="cap">每個月用當月適用的那一版計算。沒有變動就一直沿用，不用每個月重填；規則改了，或更早的月份算法不同，就「新增一版」並選從哪個月起。</p>${["base","nob"].map(t=>{const cur=ruleAt(t,NOW_PAY),V=verList(t);
+ return `<div class="sale"><div class="row2"><b>${BT[t]}</b><button class="btn" data-b="rule" data-t="${t}">新增一版</button></div>${V.map(({r,span,first})=>`<p class="cap" style="margin-top:6px"><b>${span}</b> ${r===cur?'<span class="pill p-ok">使用中</span>':r.from>NOW_PAY?'<span class="pill p-wait">還沒開始</span>':'<span class="pill p-x">舊版</span>'} <button class="lnk" data-b="rule" data-t="${t}" data-from="${r.from}">修改</button>${V.length>1?` <button class="lnk" data-b="ruledel" data-t="${t}" data-from="${r.from}">刪除</button>`:""}<br>${ruleSum(t,r)}${first?"<br>更早的月份沒有別的版本，也先用這版。":""}</p>`).join("")}</div>`}).join("")}</div>`}
+function ruleDlg(t,from){const r=from?BR[t].find(x=>x.from===from):lastFrom(BR[t],"9999-12"),I=(k,v,l)=>`<label>${l}<input type="number" min="0" step="${k==="pct"?"0.1":"1"}" data-r="${k}" value="${v}"></label>`;
+ dlg(BT[t]+(from?"：修改 "+from.replace("-","/")+" 起的規則":"：新增一版規則"),`<p class="cap">${from?"這一版適用的月份會全部重算。":"已帶入最近一版，只改有變的數字。可以選更早的月份，補上以前的算法；會一直用到下一版開始為止。"}</p><div class="bform"><label>從哪個月起<input type="month" id="rfrom" value="${from||addM(NOW_PAY,1)}" ${from?"disabled":""}></label>${t==="nob"?I("pct",r.pct/10,"銷售獎金（%）"):""}</div>
  <h3 style="margin-top:12px">每件加碼（元）</h3><div class="bform">${r.tiers.map((v,i)=>I("tiers."+i,v,i===r.tiers.length-1?`第 ${i*10+1} 件起`:`第 ${i*10+1}–${i*10+10} 件`)).join("")}</div>
  ${t==="nob"?`<h3 style="margin-top:12px">滿額重算</h3><div class="bform">${I("all",r.all,"滿幾件")}${I("allAmt",r.allAmt,"每件（元）")}</div>`:""}
  <h3 style="margin-top:12px">達成獎金（${t==="base"?"累積發放":"只取最高一項"}）</h3><div class="bform">${r.goals.map((g,i)=>I(`goals.${i}.0`,g[0],"滿幾件")+I(`goals.${i}.1`,g[1],"獎金（元）")).join("")}</div>
  <h3 style="margin-top:12px">一馬當先</h3><div class="bform">${I("race",r.race,"滿幾件可排名")}${r.prize.map((v,i)=>I("prize."+i,v,`第 ${i+1} 名（元）`)).join("")}</div>
- <button class="btn pri" style="margin-top:14px" data-b="rulesave" data-t="${t}">儲存這一版</button>`)}
+ <button class="btn pri" style="margin-top:14px" data-b="rulesave" data-t="${t}" data-from="${from||""}">儲存這一版</button>`)}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-b]");if(!t)return;const d=t.dataset;
  if(d.b==="who")bonusDetail(d.n);
  else if(d.b==="staff"){const id=d.id,ty=$("#bst_"+id).value,from=$("#bsf_"+id).value,pay=Math.round(+$("#bsp_"+id).value||0);if(!ty){toast("請選有底薪或無底薪");return}if(!/^\d{4}-\d{2}$/.test(from)){toast("請選從哪個月起");return}
   save("saveStaff",{id,from,t:ty,pay:ty==="base"?pay:0},SALESMAP[id]+" 已設為"+BT[ty])}
  else if(d.b==="staffdel")save("saveStaff",{id:d.id,from:d.from,del:true},"已刪除這筆設定");
- else if(d.b==="rule")ruleDlg(d.t);
- else if(d.b==="rulesave"){const r=JSON.parse(JSON.stringify(lastFrom(BR[d.t],"9999-12"))),from=$("#rfrom").value;if(!/^\d{4}-\d{2}$/.test(from)){toast("請選從哪個月起");return}
+ else if(d.b==="rule")ruleDlg(d.t,d.from);
+ else if(d.b==="rulesave"){const r=JSON.parse(JSON.stringify(lastFrom(BR[d.t],"9999-12"))),from=d.from||$("#rfrom").value;if(!/^\d{4}-\d{2}$/.test(from)){toast("請選從哪個月起");return}if(!d.from&&BR[d.t].some(x=>x.from===from)){toast(from.replace("-","/")+" 已經有一版，請按「修改」");return}
   let bad=false;document.querySelectorAll("#dlgb [data-r]").forEach(i=>{const v=+i.value;if(i.value===""||!(v>=0)){bad=true;return}const k=i.dataset.r.split("."),last=k.pop();let o=r;k.forEach(x=>o=o[x]);o[last]=i.dataset.r==="pct"?Math.round(v*10):Math.round(v)});if(bad){toast("每一格都要填數字");return}
   r.from=from;$("#dlg").close();save("saveRule",{t:d.t,rule:r},BT[d.t]+"規則已存，"+from.replace("-","/")+" 起適用")}
- else if(d.b==="ruledel")save("saveRule",{t:d.t,from:d.from,del:true},"已刪除還沒開始的規則");
+ else if(d.b==="ruledel")dlg("刪除 "+d.from.replace("-","/")+" 起的規則",`<p>刪除後，這段期間會改用前一版規則重算；如果沒有前一版，就用留下來最早的一版。</p><div class="wctl" style="margin-top:12px"><button class="btn pri" data-b="ruledelok" data-t="${d.t}" data-from="${d.from}">確定刪除</button></div>`);
+ else if(d.b==="ruledelok"){$("#dlg").close();save("saveRule",{t:d.t,from:d.from,del:true},"已刪除 "+d.from.replace("-","/")+" 起的規則")}
  else if(d.b==="acctedit"){const a=S.accts.find(x=>x.id===d.id),L=[...new Set([...Object.entries(SALESMAP).filter(([k])=>k!=="S00"&&!SS[k]).map(x=>x[1]),...(a.sales?[a.sales]:[])])].sort((x,y)=>x.localeCompare(y,"zh-Hant"));
   dlg("編輯帳號："+a.id,`<label class="fld">名稱<input id="ename" maxlength="40" value="${esc(a.name)}"></label><label class="fld" style="margin-top:8px">信箱（可以用來登入）<input id="email" type="email" autocapitalize="off" value="${esc(a.email)}"></label>${a.role==="sales"?`<label class="fld" style="margin-top:8px">對應業務<select id="esales">${L.map(n=>`<option ${n===a.sales?"selected":""}>${esc(n)}</option>`).join("")}</select></label><p class="cap">改了對應業務，他登入後就會看到新那位業務的資料。</p>`:""}<p class="cap">登入帳號 ${esc(a.id)} 不能改。改信箱後，舊信箱就不能登入，密碼不變。</p><button class="btn pri" style="margin-top:10px" data-b="accteditok" data-id="${esc(a.id)}">儲存</button>`)}
  else if(d.b==="accteditok"){const name=$("#ename").value.trim(),email=$("#email").value.trim(),sales=$("#esales")?$("#esales").value:"";if(!name){toast("請填名稱");return}if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast("信箱格式不正確");return}$("#dlg").close();save("editUser",{id:d.id,name,email,sales},"已更新帳號 "+d.id)}
  else if(d.b==="acctdel")dlg("刪除帳號："+d.id,`<p>刪除後不能復原，要用時得重新新增。訂單和分潤資料不受影響。</p><div class="wctl" style="margin-top:12px"><button class="btn pri" data-b="acctdelok" data-id="${esc(d.id)}">確定刪除</button></div>`);
  else if(d.b==="acctdelok"){$("#dlg").close();save("delUser",{id:d.id},"已刪除帳號 "+d.id)}});
 document.addEventListener("change",e=>{if(e.target.id==="bmon"){S.bm=e.target.value;S.bw=null;closeD();render()}else if(e.target.dataset.bt&&e.target.tagName==="SELECT"){const k=e.target.dataset.bt;S.bt[k]=k==="t"?e.target.value:+e.target.value;render()}});
-document.addEventListener("input",e=>{const k=e.target.dataset.bt;if(!k||e.target.tagName!=="INPUT")return;S.bt[k]=Math.max(0,Math.round(+e.target.value||0));if(k==="n")S.bt.n=Math.min(999,S.bt.n);const T=S.bt,r=ruleAt(T.t,S.bm)||BR[T.t].slice().sort((a,b)=>a.from<b.from?-1:1)[0];$("#btout").innerHTML=tryOut(T.t,calcBonus(T.t,r,T.n,T.amt,T.rank))});
+document.addEventListener("input",e=>{const k=e.target.dataset.bt;if(!k||e.target.tagName!=="INPUT")return;S.bt[k]=Math.max(0,Math.round(+e.target.value||0));if(k==="n")S.bt.n=Math.min(999,S.bt.n);$("#btout").innerHTML=tryOut()});
 /* ───────── 外框 ───────── */
 const TABS=()=>isA()?[["profit","分潤查詢"],["wallet","錢包"],["orders","訂單查詢"],["bonus","業務獎金"],["people","關係鏈"],["import","匯入訂單"],["settings","基本設定"],["log","紀錄"]]:[["bonus","我的獎金"],["wallet","錢包"],["orders","訂單查詢"]];
 const NAVT={get bonus(){return isS()?"我的獎金":"業務獎金"},profit:"分潤查詢",wallet:"錢包",orders:"訂單查詢",people:"關係鏈",sales:"業務",import:"匯入訂單",settings:"基本設定",log:"紀錄",inv:"庫存"};
@@ -925,7 +928,7 @@ document.addEventListener("click",e=>{
  if(d.mode){S.pref=d.mode;render()}
  else if(d.menu)openMenu()
  else if(d.login)doLogin();
- else if(d.logout){api("logout").catch(()=>{});dropToken();S.user=null;S.imp=null;S.rel=null;closeD();render()}
+ else if(d.logout){api("logout").catch(()=>{});dropToken();init({me:null});Object.assign(S,{imp:null,rel:null,log:null,pd:null,q:"",wm:null});closeD();render()}
  else if(d.sync)reload();
  else if(d.getlog){S.log=null;render();getLog()}
  else if(d.note){const t=$("#notet").value.trim();if(!t){toast("請輸入內容");return}t&&save("addNote",{oid:d.note,text:t},"備註已存到雲端")}
