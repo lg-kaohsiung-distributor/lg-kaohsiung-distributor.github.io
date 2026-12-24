@@ -298,9 +298,29 @@ body:has(.app.pm) .fso,body:has(.app.pm) .fsg{min-height:42px;font-size:15px}.fs
 .dpad{grid-template-columns:minmax(0,1fr)}.app.pm .dpad .sec{margin-left:-16px;margin-right:-16px}
 .lgr span{white-space:normal;overflow:visible;overflow-wrap:anywhere}#perm+.fsb,#wmon+.fsb{flex:1}#flt+.fsb{min-width:104px}
 .fon{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.fon button{border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:4px 12px;min-height:32px;font-size:var(--t-sub)}
+/* ── 執行人員版（業務用，另一套前端；依客戶 12/23 參考圖） ── */
+.exu{--navy:#14295A;--gold:#D9A441;--gold2:#F6D27A}
+.exu .strip{padding:0 2px}.exu .mon .fsb{min-height:48px;font-size:16px;font-weight:600}.exu .mon .cal{flex:none;width:22px;height:22px;color:var(--navy)}
+.exu .mon{position:relative}.exu .mon .fsb{padding-left:46px!important}.exu .mon>svg.cal{position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:1;pointer-events:none}
+.xh{position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(120deg,#0F2350,#1C3A78);color:#fff;padding:18px 18px 16px;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow)}
+.xh>div{flex:1;min-width:0}.xh .l{font-size:15px;font-weight:600}.xh .v{font:700 40px/1.15 var(--fn);color:var(--gold2);letter-spacing:-.01em;margin:2px 0 8px}.xh .m{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}.xh .m span+span{border-left:1px solid rgba(255,255,255,.35);padding-left:14px}.xh>svg{flex:none;width:104px;height:104px}
+.xc{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px}
+.xt{display:flex;align-items:center;gap:8px;margin-bottom:8px}.xt h2{font-size:16px;color:var(--navy);flex:1}.xt>svg{flex:none;width:24px;height:24px}.xt .lk{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--accent);font-size:13px;min-height:36px;padding:0 2px}
+.xg{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.xg b{font:700 32px/1 var(--fn);color:var(--navy)}.xg b small{font:500 15px var(--fb);margin-left:4px}.xg>span{background:var(--sand-soft);border-radius:10px;padding:6px 12px;font-size:14px}.xg>span b{font-size:15px}
+.xc .gn{display:none}.xc .gb i{background:linear-gradient(90deg,#1C3A78,#14295A)}
+.xr{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.xr:first-of-type{border-top:0}.xr>svg{width:32px;height:32px}.xr b{font-size:15px;font-weight:600;display:block;color:var(--navy)}.xr small{display:block;color:var(--mute);font-size:12px;line-height:1.45}.xr .n{font:600 17px var(--fn);color:var(--navy)}
+.xo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 78px;gap:6px;align-items:center}.xo button{border:0;border-radius:12px;padding:10px 7px;text-align:left;min-width:0;align-self:stretch}.xo button span{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600;white-space:nowrap}.xo button span svg{width:16px;height:16px;flex:none}.xo button b{display:block;font:700 20px/1.35 var(--fn);color:var(--ink)}.xo button b i{font:500 12px var(--fb);margin-left:2px}.xo button small{display:block;font-size:12px;color:#5F5A52;line-height:1.35}
+.xo .ok{background:var(--ok-bg)}.xo .ok span{color:var(--ok)}.xo .wa{background:var(--warn-bg)}.xo .wa span{color:var(--warn)}.xo .ca{background:#EEE9E0}.xo .ca span{color:#5F5A52}.exu .xo .dn{width:78px!important;height:78px!important}.xo .dn .c b{font-size:18px}.xo .dn .c{font-size:11px}
+.app.pm.exu .nav{padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:6px}.app.pm.exu .nav button{height:52px;border-radius:14px}.app.exu .nav button.on{background:var(--navy);color:#fff;box-shadow:none}.app.exu .nav button.on svg{color:var(--gold2)}.app.pm.exu .nav button.on::before{display:none}.app.pm.exu .seg{display:none}
+.app.dm.exu .xw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.app.dm.exu .xw>.full{grid-column:1/-1}.app.dm.exu.nd main{max-width:none;padding-right:24px}.xw{display:grid;gap:12px}.app.dm.exu .xw>.side{grid-column:2;grid-row:span 2}.app.dm.exu .xw>.left{grid-column:1}.app.dm.exu .xo button{padding:10px 12px}.exu .bt small{font-size:11px;letter-spacing:-.03em}.exu .bt{gap:2px}.app.exu .row .np{display:none}
+.xm{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:15px}.xm:first-of-type{border-top:0}.xm span{flex:1}.xm small{color:var(--mute);font-size:13px}
+.xu{display:grid;grid-template-columns:1fr 1fr;gap:8px}.xu button{border:1px solid var(--x);background:var(--surface);border-radius:14px;padding:12px;text-align:left;font-size:14px}.xu button b{display:block}.xu button small{color:var(--mute);font-size:12px}.xu button.on{border:2px solid var(--accent);background:var(--accent-soft)}
+@media(max-width:374px){.xo{grid-template-columns:repeat(3,minmax(0,1fr))}.xo .dn{display:none}.xh>svg{width:80px;height:80px}.xh .v{font-size:34px}}
+.uib{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--accent);border-radius:99px;background:var(--surface);color:var(--accent);font-size:13px;white-space:nowrap}.uib svg{width:18px;height:18px;flex:none}.uib b{font-weight:600}.app.pm .uib b{display:none}.app.dm .uib span{display:none}
+@media(min-width:900px) and (max-width:1099px){.app.dm .uib b{display:none}.app.dm .uib span{display:inline}}
 </style></head><body>
 <div class="app pm" id="app">
-<header class="top"><div class="brand"><span class="mark">尚合雅</span><div><div class="brand-n">Shang He Ya<span class="demotag">測試版</span></div><h1 id="pt">分潤與訂單查詢</h1></div></div><div id="hacct"></div><div class="seg" id="mode" aria-label="切換版面"><button data-mode="pm">手機</button><button data-mode="dm">電腦</button></div></header>
+<header class="top"><div class="brand"><span class="mark">尚合雅</span><div><div class="brand-n">Shang He Ya<span class="demotag">測試版</span></div><h1 id="pt">分潤與訂單查詢</h1></div></div><div id="hacct"></div><div class="seg" id="mode" aria-label="切換版面"><button data-mode="pm">手機</button><button data-mode="dm">電腦</button></div><div id="uisw"></div></header>
 <nav class="nav" id="nav" aria-label="功能"></nav>
 <main id="main"></main>
 <aside id="detail" aria-live="polite"><div class="dh"><b id="dtitle">明細</b><button class="btn" id="dclose" type="button">關閉</button></div><div id="dbody"></div></aside>
@@ -330,7 +350,7 @@ function init(d){TODAY=d.today||TODAY;NOW_PAY=TODAY.slice(0,7);setPER();
  ACC=d.AC||{};AL=d.AL||{};SALESMAP=d.SM||{};SS=d.SS||{};REL=d.rel||{};Object.assign(CFG,d.cfg||{});Object.keys(REL).forEach(id=>{if(people[id])people[id].up=upAt(people,id,TODAY)});
  orders=(d.O||[]).map(x=>({id:x.i,date:x.d,name:x.n,typ:x.t,sales:x.s,sk:skey(x.s),orderer:x.p,flag:x.f,chain:(x.h||[]).filter(id=>people[id]),cs:x.c.map(c=>({id:c[0],model:c[1],cat:c[2],pol:c[3],total:c[4],st:c[5],inst:c[6],done:c[7],cd:c[8],why:c[9]}))}));
  CATS={};orders.forEach(o=>o.cs.forEach(c=>{if(c.cat)CATS[c.model]=c.cat}));
- SALES=d.sales||[];NOTES=d.notes||[];S.accts=d.accts||[];S.hist=d.hist||[];S.sheetUrl=d.sheetUrl||"";S.user=d.me;
+ SALES=d.sales||[];NOTES=d.notes||[];S.accts=d.accts||[];S.hist=d.hist||[];S.sheetUrl=d.sheetUrl||"";if(!S.user||S.user.id!==d.me.id)S.xt="home";S.user=d.me;S.ui=d.me.ui||uiLocal();
  S.pay={};Object.entries(d.pay||{}).forEach(([pid,m])=>Object.entries(m).forEach(([mo,v])=>{S.pay[pid+"|"+mo]={st:v[0],why:v[1]||"",by:v[2]||"",at:v[3]||""}}));
  S.vis=d.vis||{};S.plog=d.plog||[];BR=d.BR||BR0;SB=d.SB||{};RK=d.rk||{};if(isS()&&!["bonus","wallet","orders"].includes(S.page))S.page="bonus";rebuild()}
 const ser=o=>({i:o.id,d:o.date,n:o.name,t:o.typ,s:o.sales,p:o.orderer||"",f:o.flag||"",h:o.chain,c:o.cs.map(c=>[c.id,c.model,c.cat,c.pol,c.total,c.st,c.inst,c.done,c.cd,c.why])});
@@ -477,10 +497,55 @@ function ordersView(){
  const base=L.filter(o=>(S.mon==="all"||o.date.startsWith(S.mon))&&(!q||(o.id+o.name+o.cs.map(c=>c.id+c.cat+c.model).join()).toLowerCase().includes(q.toLowerCase()))),f=base.filter(o=>S.st==="all"||o.stat===S.st),bc=s=>base.filter(o=>s==="all"||o.stat===s).length;
  h+=HS(`訂單清單（${f.length} 張）`)+`<div class="f"><input id="q" type="search" placeholder="找客戶姓名、訂單號、合約號、型號" value="${esc(q)}"><select id="mon" data-fold="1" aria-label="月份"><option value="all">全部月份</option>${yearOpts(months,S.mon,"下單",1)}</select></div>`;
  h+='<div class="chips">'+[["all","全部"],["done","完成"],["wait","未完成"],["cancel","取消"]].map(x=>`<button class="chip ${S.st===x[0]?"on":""}" data-st="${x[0]}">${x[1]}<small>${bc(x[0])}</small></button>`).join("")+"</div>";
- h+='<div class="list">'+(f.length?f.slice(0,S.lim).map(o=>{const act=o.cs.filter(c=>c.st!=="cancel").length;return`<button class="row ${S.sel===o.id?"on":""}" data-ord="${o.id}"><span class="a">${esc(o.name)}</span><span>${statTag(o.stat)}${o.np?' <span class="pill p-x">無分潤</span>':""}</span><span class="s">${o.id.slice(0,15)} · ${o.date.slice(5)}</span><span class="rs">${o.cs.length} 份合約${act<o.cs.length?"（"+(o.cs.length-act)+" 取消）":""}</span></button>`}).join(""):`<div class="empty">${S.mon!=="all"?MM(S.mon)+" ":""}沒有符合${q?"「"+esc(q)+"」":""}${S.st!=="all"?"、"+NM[S.st]:""}的訂單。${S.mon!=="all"&&q?'<button class="btn" data-monall="1" style="margin-top:8px">改查全部月份</button>':""}</div>`)+"</div>";
+ h+='<div class="list">'+(f.length?f.slice(0,S.lim).map(o=>{const act=o.cs.filter(c=>c.st!=="cancel").length;return`<button class="row ${S.sel===o.id?"on":""}" data-ord="${o.id}"><span class="a">${esc(o.name)}</span><span>${statTag(o.stat)}${o.np?' <span class="pill p-x np">無分潤</span>':""}</span><span class="s">${o.id.slice(0,15)} · ${o.date.slice(5)}</span><span class="rs">${o.cs.length} 份合約${act<o.cs.length?"（"+(o.cs.length-act)+" 取消）":""}</span></button>`}).join(""):`<div class="empty">${S.mon!=="all"?MM(S.mon)+" ":""}沒有符合${q?"「"+esc(q)+"」":""}${S.st!=="all"?"、"+NM[S.st]:""}的訂單。${S.mon!=="all"&&q?'<button class="btn" data-monall="1" style="margin-top:8px">改查全部月份</button>':""}</div>`)+"</div>";
  if(f.length>S.lim)h+=`<button class="more" data-more="1">再看更多（還有 ${f.length-S.lim} 張）</button>`;
  return h;
 }
+/* ───────── 執行人員版 ───────── */
+const exOn=()=>isS()&&S.ui==="ex";
+const G='<linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBE09A"/><stop offset="1" stop-color="#C98A1B"/></linearGradient><linearGradient id="nv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C7BE0"/><stop offset="1" stop-color="#1C3A78"/></linearGradient>';
+const xi=(v,b)=>`<svg viewBox="0 0 ${v} ${v}" aria-hidden="true"><defs>${G}</defs>${b}</svg>`,ln=(b,c)=>`<svg viewBox="0 0 24 24" fill="none" stroke="${c||"currentColor"}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
+const XI={cup:xi(104,'<g fill="none" stroke="url(#gd)" stroke-width="5"><path d="M32 26H18c0 17 7 25 19 27M72 26h14c0 17-7 25-19 27"/></g><path fill="url(#gd)" d="M30 16h44v18c0 17-9 28-22 28S30 51 30 34zM47 60h10v12H47zM38 72h28v7H38zM31 80h42v9H31z"/><path fill="#FFF6DC" d="m52 24 4 8.200 9 1.300-6.500 6.300 1.500 9-8-4.300-8 4.300 1.500-9-6.500-6.300 9-1.300z"/><path fill="#FBE09A" d="m90 8 1.800 5.200L97 15l-5.200 1.800L90 22l-1.800-5.200L83 15l5.200-1.800zM12 62l1.200 3.800L17 67l-3.800 1.200L12 72l-1.200-3.800L7 67l3.800-1.200z"/>'),
+ target:ln('<circle cx="11" cy="13" r="8.500"/><circle cx="11" cy="13" r="4.500"/><path d="m11 13 9-9M17 4v3h3"/>',"#14295A"),
+ coins:xi(32,'<g fill="url(#gd)" stroke="#A86F12" stroke-width=".8"><ellipse cx="12" cy="25" rx="9" ry="3.600"/><ellipse cx="12" cy="21" rx="9" ry="3.600"/><ellipse cx="12" cy="17" rx="9" ry="3.600"/><ellipse cx="21" cy="14" rx="9" ry="3.600"/><ellipse cx="21" cy="10" rx="9" ry="3.600"/></g>'),
+ bars:xi(32,'<g fill="url(#nv)"><rect x="4" y="18" width="6" height="10" rx="1.500"/><rect x="13" y="12" width="6" height="16" rx="1.500"/><rect x="22" y="5" width="6" height="23" rx="1.500"/></g>'),
+ gift:xi(32,'<path fill="url(#gd)" d="M5 15h22v13H5zM3 9h26v6H3z"/><path fill="#B5402F" d="M14 9h4v19h-4z"/><path fill="none" stroke="#B5402F" stroke-width="2.200" d="M16 9c-7 0-7-6-3.500-6S16 9 16 9s0-6 3.500-6S23 9 16 9z"/>'),
+ medal:xi(32,'<path fill="#1C3A78" d="m10 18-4 11 5-1.500L14 31l3-10zM22 18l4 11-5-1.500L18 31l-3-10z"/><circle cx="16" cy="12.500" r="10" fill="url(#gd)"/><path fill="#fff" d="m16 6.500 1.900 3.900 4.200.6-3 3 .7 4.200-3.800-2-3.800 2 .7-4.200-3-3 4.200-.6z"/>'),
+ horse:xi(32,'<path fill="url(#gd)" d="M9 28c0-6 5-8 5.500-12-2 1.500-4 2-6 3.200-1.500.8-3.500-.6-3.300-2.400C5.500 13 9 9 12 6.500L12.500 3l3.500 2.500C22 6.500 26.500 13 25.500 28z"/><path fill="none" stroke="#A86F12" stroke-width="1.300" stroke-linecap="round" d="M18 8c3 3 5 8 4.800 15"/><circle cx="13" cy="10.500" r="1.200" fill="#5B3A06"/>'),
+ cash:xi(32,'<rect x="2" y="8" width="28" height="17" rx="3" fill="url(#nv)"/><circle cx="16" cy="16.500" r="5" fill="#FBE09A"/>'),
+ clip:ln('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.500h6V4M9 10h6M9 14h6"/>',"#A86F12"),chart:ln('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',"#14295A"),
+ cal:'<svg class="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>',
+ ok:ln('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),wa:ln('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),ca:ln('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>'),
+ home:ln('<path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),coin2:ln('<ellipse cx="9" cy="7" rx="6" ry="2.800"/><path d="M3 7v5c0 1.500 2.700 2.800 6 2.800M3 12v4.500C3 18 5.700 19.300 9 19.300M15 7v2"/><ellipse cx="15.500" cy="12.500" rx="5.500" ry="2.600"/><path d="M10 12.500v5.500c0 1.400 2.500 2.600 5.500 2.600s5.500-1.200 5.500-2.600v-5.500"/>'),me:ln('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>')};
+const XT=[["home","總覽"],["coin2","獎金明細"],["orders","訂單"],["me","我的"]];
+/* 下一級：每件加碼換級或達成獎金門檻，取最近的 */
+/* 右上角的版面入口：兩套前端都在同一個位置 */
+const UIS=[["ex","執行人員版","先看獎金、件數進度和自己的訂單"],["old","原本版面","獎金、錢包和訂單查詢"]];
+const uiBtn=()=>isS()?`<button class="uib" data-uim="1" aria-label="選擇版面，目前是${UIS[exOn()?0:1][1]}">${ln('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 9v11"/>')}<span>版面</span><b>${UIS[exOn()?0:1][1]}</b></button>`:"";
+/* 選擇存在帳號（後端 setUi）；後端還沒更新時先記在這台裝置 */
+const uiKey=()=>"shy_ui_"+S.user.id;
+function uiLocal(){try{return localStorage.getItem(uiKey())||""}catch(e){return""}}
+function uiSave(v){S.ui=v;if(S.user.ui===undefined){try{localStorage.setItem(uiKey(),v)}catch(e){}return}S.user.ui=v;api("setUi",{ui:v}).catch(()=>toast("版面選擇沒有存到，下次登入請再選一次"))}
+const uiMenu=()=>dlg("選擇版面",`<div class="xu">${UIS.map(([k,n,t])=>`<button class="${exOn()===(k==="ex")?"on":""}" data-ui="${k}" aria-pressed="${exOn()===(k==="ex")}"><b>${n}</b><small>${t}</small></button>`).join("")}</div><p class="cap" style="margin:10px 0 0">兩種版面的資料相同。選擇會記在${S.user.ui===undefined?"這台裝置":"你的帳號"}，下次登入直接使用。</p>`);
+function nextStep(x){if(!x.rule)return null;const r=x.rule,nob=x.set.t==="nob",a=r.tiers.map((v,i)=>i*10+1).filter(k=>!nob||k<=r.all).concat(nob?[r.all]:[],r.goals.map(g=>g[0])).filter(k=>k>x.n);if(!a.length)return null;const k=Math.min(...a),g=r.goals.find(g=>g[0]===k),t=nob&&k>=r.all?r.allAmt:r.tiers[Math.min(Math.floor((k-1)/10),r.tiers.length-1)],now=x.n?r.tiers[Math.min(Math.floor((x.n-1)/10),r.tiers.length-1)]:0;
+ return{k,d:k-x.n,txt:[t!==now?(nob&&k>=r.all?"全部改用每件 ":"之後每件 ")+yen(t):"",g?"達成獎金 "+yen(g[1]):""].filter(Boolean).join("，")}}
+const xCard=(ic,t,body,lk,cls)=>`<section class="xc ${cls||""}"><div class="xt">${ic}<h2>${t}</h2>${lk||""}</div>${body}</section>`;
+const xRow=(ic,t,sub,v)=>`<div class="xr">${ic}<div><b>${t}</b><small>${sub}</small></div><span class="n">${v}</span></div>`;
+function xRows(x){const r=x.rule,b=x.b,nob=x.set.t==="nob",hit=r.goals.filter(g=>x.n>=g[0]);
+ return(!nob&&x.set.pay?xRow(XI.cash,"底薪","每月固定",yen(x.set.pay)):"")+(nob?xRow(XI.bars,"銷售獎金",`每份方案總額 × ${r.pct/10}%，四捨五入後相加${x.miss?`<br>有 ${x.miss} 份金額待補，先不計`:""}`,yen(b.sale)):"")
+ +xRow(XI.gift,"每件加碼",tierText(x),yen(b.tier))+xRow(XI.medal,"達成獎金",hit.length?"已達 "+hit[hit.length-1][0]+" 件":`滿 ${r.goals[0][0]} 件才有`,yen(b.goal))
+ +xRow(XI.horse,"一馬當先",b.race?`第 ${x.rank} 名`:x.n>=r.race?"沒有進前三名":`滿 ${r.race} 件才能排名`,yen(b.race))}
+function exHome(x){const m=+x.m.slice(5),nob=x.set&&x.set.t==="nob",nx=nextStep(x),pay=x.set&&!nob?x.set.pay||0:0;
+ const cs=[];orders.forEach(o=>{if(o.sk===S.user.sales)o.cs.forEach(c=>cs.push(c))});const wait=cs.filter(c=>c.st!=="cancel"&&!c.done).length,can=cs.filter(c=>c.st==="cancel"&&(c.cd||"").slice(0,7)===x.m).length;
+ return `<section class="xh full"><div><div class="l">${x.m===NOW_PAY?"本":m+" "}月獎金總計${pay?"（含底薪）":""}</div><div class="v">${x.b?yen(x.b.sum+pay):"—"}</div><div class="m"><span>完成 <b>${x.n}</b> 件</span><span>${x.set?BT[x.set.t]:"還沒設定制度"}</span></div></div>${XI.cup}</section>`
+ +(x.b?xCard(XI.target,"件數達成進度",`<div class="xg"><b>${x.n}<small>件</small></b>${nx?`<span>距離下一級 <b>${nx.d}</b> 件</span>`:"<span>已達最高級</span>"}</div>${bonusGauge(x)}${nx&&nx.txt?`<p class="cap" style="margin:0">滿 ${nx.k} 件：${nx.txt}</p>`:""}`,`<button class="lk" data-xt="coin2"><span class="ib" style="pointer-events:none">i</span>獎金階梯</button>`)
+ +xCard(XI.coins,"獎金明細",xRows(x),"","side"):`<div class="note full">${noRule(x)}。</div>`)
+ +xCard(XI.clip,"訂單概況",`<div class="xo"><button class="ok" data-xo="done"><span>${XI.ok}已完成</span><b>${x.n}<i>件</i></b><small>${m} 月</small></button><button class="wa" data-xo="wait"><span>${XI.wa}未完成</span><b>${wait}<i>件</i></b><small>目前全部</small></button><button class="ca" data-xo="cancel"><span>${XI.ca}取消</span><b>${can}<i>件</i></b><small>${m} 月</small></button>${donut([{v:x.n,c:"var(--ok)",t:"已完成 "+x.n+" 件"},{v:wait,c:"var(--sand)",t:"未完成 "+wait+" 件"}],wait,"待完成")}</div><p class="cap" style="margin:8px 0 0">未完成的訂單，完成後才算進當月獎金。</p>`,"","left")}
+function exView(){const ms=bmon(),x=bonusOf(S.user.sales,S.bm),sel=`<div class="mon full">${XI.cal}${bmSel(ms)}</div>`;
+ if(S.xt==="orders")return ordersView();
+ if(S.xt==="me")return `<div class="xw"><section class="xc full"><div class="xt">${XI.me}<h2>${esc(S.user.name)}</h2></div><button class="xm" data-who-me="1"><span>我的帳號與密碼</span>›</button><button class="xm" data-sync="1"><span>重新同步資料</span><small>${S.syncAt}</small></button><button class="xm" data-logout="1"><span>登出</span>›</button></section></div>`;
+ if(S.xt==="coin2")return `<div class="xw">${sel}${x.b?xCard(XI.target,"獎金階梯",bonusGauge(x)+bonusStd(x).replace("hidden",""))+xCard(XI.coins,x.set.t==="base"&&x.set.pay?`合計 ${yen(x.b.sum+x.set.pay)}`:`合計 ${yen(x.b.sum)}`,xRows(x)):`<div class="note full">${noRule(x)}。</div>`}${xCard(XI.chart,"近 6 個月",bonusTrend(x))}${xCard(XI.clip,"算進來的合約",bonusCsHtml(x).replace(/<div class="sec">[^<]*<\/div>/,`<p class="cap" style="margin:0">共 ${x.n} 份</p>`))}</div>`;
+ return `<div class="xw">${sel}${exHome(x)}</div>`}
 /* ───────── 明細 ───────── */
 function openD(t,h){$("#dtitle").textContent=t;$("#dbody").innerHTML=h;$("#detail").classList.add("open");$("#scrim").classList.add("open");$("#dbody").scrollTop=0}
 const PHT='<div class="ph"><b>明細會顯示在這裡</b>點左邊任何一筆。</div>';
@@ -1102,14 +1167,17 @@ function render(){
  const app=$("#app"),lo=!S.user,detail=!lo&&(S.page==="profit"||S.page==="orders"||S.page==="wallet"||S.page==="people"||S.page==="sales"||(S.page==="bonus"&&!isS()));
  app.className="app "+S.mode+(lo?" lo":"")+(detail?"":" nd")+(!lo&&S.page==="inv"?" inv":"")+(S.mode==="dm"&&S.navc?" nc":"");
  document.querySelectorAll("#mode button").forEach(b=>b.classList.toggle("on",b.dataset.mode===S.mode));
- $("#pt").textContent=lo?"登入":TITLE[S.page];
+ if(exOn()){S.xt=S.xt||"home";S.page=S.xt==="orders"?"orders":"bonus";app.classList.add("exu");app.classList.toggle("nd",S.xt!=="orders")}
+ $("#pt").textContent=lo?"登入":exOn()?(S.xt==="home"?"業績獎金管理":XT.find(t=>t[0]===S.xt)[1]):TITLE[S.page];
  const ae=document.activeElement,keep=ae&&ae.id==="q",pos=keep?ae.selectionStart:0;
- if(lo){$("#main").innerHTML=loginView();$("#nav").innerHTML="";$("#hacct").innerHTML="";return}
- if(S.mode==="pm"){const mn=isS()?["bonus","wallet","orders"]:["profit","wallet","orders"];$("#nav").innerHTML=mn.map(k=>navBtn(k,1)).join("")+`<button class="${mn.includes(S.page)?"":"on"}" data-menu="1">${IC.more}<span>${isA()?"更多":"我的"}</span></button>`}
+ if(lo){$("#main").innerHTML=loginView();$("#nav").innerHTML="";$("#hacct").innerHTML=$("#uisw").innerHTML="";return}
+ $("#uisw").innerHTML=uiBtn();
+ if(exOn())$("#nav").innerHTML=XT.map(([k,n])=>`<button class="${S.xt===k?"on":""}" data-xt="${k}">${XI[k]||IC[k]}<span>${n}</span></button>`).join("");
+ else if(S.mode==="pm"){const mn=isS()?["bonus","wallet","orders"]:["profit","wallet","orders"];$("#nav").innerHTML=mn.map(k=>navBtn(k,1)).join("")+`<button class="${mn.includes(S.page)?"":"on"}" data-menu="1">${IC.more}<span>${isA()?"更多":"我的"}</span></button>`}
  else $("#nav").innerHTML=`<button class="navtg" data-navc="1" title="${S.navc?"展開選單":"收合選單"}" aria-label="${S.navc?"展開選單":"收合選單"}">${PNL}</button>`+(()=>{const fd=t=>!!S.gfold[t]&&!S.navc,GH=t=>`<button class="grp ${fd(t)?"f":""}" data-gfold="${t}" aria-expanded="${!fd(t)}"><span>${t}</span>${CHV}</button>`;return NAVG().map(g=>GH(g.t)+(fd(g.t)?"":g.items.map(k=>navBtn(k)).join(""))).join("")+GH("之後的模組")+(fd("之後的模組")?"":["首頁","薪資與考勤","行事曆"].concat(isA()?[]:["庫存"]).map(n=>`<button class="fut" disabled><span>${n}<i class="tbd">${n==="庫存"?"開發中":"討論"}</i></span></button>`).join(""))})();
  $("#hacct").innerHTML=S.mode==="dm"?`<span class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></span><span class="hname"><b>${esc(S.user.name)}</b> ${roleBadge(S.user.role)}</span><button class="hb" data-sync="1">同步</button><button class="hb" data-who-me="1">我的帳號</button><button class="hb" data-logout="1">登出</button>`:"";
  const who=S.mode==="pm"?`<div class="strip"><span class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></span><span>${esc(S.user.name)}${isS()?"・"+esc(S.user.sales):""}</span></div>`:"";
- const body=S.page==="profit"?profitView():S.page==="wallet"?walletView():S.page==="people"?peopleView():S.page==="orders"?ordersView():S.page==="import"?importView():S.page==="sales"?salesView():S.page==="log"?logView():S.page==="inv"?invView():S.page==="bonus"?bonusView():settingsView();
+ const body=exOn()?exView():S.page==="profit"?profitView():S.page==="wallet"?walletView():S.page==="people"?peopleView():S.page==="orders"?ordersView():S.page==="import"?importView():S.page==="sales"?salesView():S.page==="log"?logView():S.page==="inv"?invView():S.page==="bonus"?bonusView():settingsView();
  $("#main").innerHTML=who+body;if(S.sync)setSync(S.sync);
  if(detail&&S.mode==="dm"&&!$("#detail").classList.contains("open")&&!$("#dbody").innerHTML)$("#dbody").innerHTML=PHT;
  if(keep){const q=$("#q");if(q){q.focus();q.setSelectionRange(pos,pos)}}
@@ -1119,7 +1187,7 @@ function render(){
 function dlg(t,h){$("#dlgt").textContent=t;$("#dlgb").innerHTML=h;if(!$("#dlg").open)$("#dlg").showModal()}
 /* ───────── 事件 ───────── */
 document.addEventListener("click",e=>{
- const t=e.target.closest("[data-foff],[data-bank],[data-pdel],[data-pdelok],[data-dupr],[data-mode],[data-lrole],[data-login],[data-logout],[data-who-me],[data-page],[data-mst],[data-per],[data-who],[data-ord],[data-st],[data-more],[data-rules],[data-sample],[data-apply],[data-cancelimp],[data-seenames],[data-toggle],[data-addacct],[data-relsample],[data-relapply],[data-relcancel],[data-eff],[data-wp],[data-pe],[data-pnew],[data-psave],[data-pok],[data-pback],[data-pcancel],[data-peff],[data-pacc-add],[data-pacc-del],[data-wpay],[data-whold],[data-wholdok],[data-wreset],[data-wvis],[data-wall],[data-menu],[data-navc],[data-gfold],[data-pexp],[data-wv],[data-wm],[data-pv],[data-ovm],[data-ppv],[data-tog],[data-tall],[data-sync],[data-note],[data-resetpw],[data-chpw],[data-getlog],[data-relbasis],[data-sleave],[data-sdelal],[data-saddal],[data-snew],[data-snewfrom],[data-smap],[data-sopen],[data-sf],[data-relonly],[data-sren],[data-monall],[data-yr]");
+ const t=e.target.closest("[data-xt],[data-xo],[data-ui],[data-uim],[data-foff],[data-bank],[data-pdel],[data-pdelok],[data-dupr],[data-mode],[data-lrole],[data-login],[data-logout],[data-who-me],[data-page],[data-mst],[data-per],[data-who],[data-ord],[data-st],[data-more],[data-rules],[data-sample],[data-apply],[data-cancelimp],[data-seenames],[data-toggle],[data-addacct],[data-relsample],[data-relapply],[data-relcancel],[data-eff],[data-wp],[data-pe],[data-pnew],[data-psave],[data-pok],[data-pback],[data-pcancel],[data-peff],[data-pacc-add],[data-pacc-del],[data-wpay],[data-whold],[data-wholdok],[data-wreset],[data-wvis],[data-wall],[data-menu],[data-navc],[data-gfold],[data-pexp],[data-wv],[data-wm],[data-pv],[data-ovm],[data-ppv],[data-tog],[data-tall],[data-sync],[data-note],[data-resetpw],[data-chpw],[data-getlog],[data-relbasis],[data-sleave],[data-sdelal],[data-saddal],[data-snew],[data-snewfrom],[data-smap],[data-sopen],[data-sf],[data-relonly],[data-sren],[data-monall],[data-yr]");
  if(!t){if(e.target.id==="scrim"||e.target.id==="dclose")closeD();return}
  const d=t.dataset;if(t.closest("#dlg")&&(d.page||d.sync||d.logout))$("#dlg").close();
  if(d.mode){S.pref=d.mode;render()}
@@ -1155,6 +1223,10 @@ document.addEventListener("click",e=>{
 <h3>⑤ 發放與錢包</h3><ul><li>應發＝已完成、未取消合約的分潤；未發＝未完成、未取消合約的分潤。</li><li>發放月＝完成月＋${CFG.lag} 個月。「${+NOW_PAY.slice(5)} 月要付」＝前一個月完成的合約。</li><li><b>已實現錢包</b>：發放月已到（${+NOW_PAY.slice(5)} 月）、還沒匯款的金額。<b>未實現錢包</b>：已完成，但發放月還沒到。<b>預計</b>：合約還沒完成，不進錢包。</li><li>管理端可以對每個人標記「已匯款」或「暫不發放」；暫不發放的金額自動算進下個月的已實現錢包。開始用系統之前的月份，視為已發放。</li><li>錢包是否對本人顯示，由管理端用開關決定，預設不顯示。</li></ul>
 <h3>⑥ 仍待客戶確認</h3><ul><li>加碼折扣 3,000／6,000 元、總租金打折進位。</li><li>總表找不到下單人、同名或電話對到別人的訂單。</li><li>純客人當介紹人的發放方式（P0307、P0304 未回覆）；P0121／P0191／P0305 與總表衝突。</li><li>人員設定：P0115／P0306 改身分起算日、3 間掛在非經銷商底下的公司；吳皓恩（P0177）與李姬靜（P0185）是否同一人。</li><li>已發放後才退件或取消，要不要扣回；每月幾號發、「已匯款」由誰標記。</li><li>2025 年以前訂單 376 份是否納入（目前不納入）。</li></ul>`);
  else if(d.wp)walletDetail(d.wp);
+ else if(d.xt){S.xt=d.xt;S.q="";S.st="all";S.mon="all";S.lim=30;closeD();render();$("#main").scrollTop=0}
+ else if(d.xo){S.xt="orders";S.st=d.xo;S.mon="all";S.q="";S.lim=30;render()}
+ else if(d.uim)uiMenu();
+ else if(d.ui!==undefined){$("#dlg").close();uiSave(d.ui);S.xt="home";S.page="bonus";closeD();render()}
  else if(d.foff){S.F[d.foff]="";S.lim=30;render()}
  else if(d.bank){const id=d.bank,p=people[id],on=!bankOk(p),form=S.pd&&S.pd.id===id&&$("#pname");if(form)readForm();p.bank=on?"Y":"N";if(form){formStep();render()}else walletDetail(id);save("setBank",{pids:[id],given:on},p.name+(on?" 已給匯款資料":" 改為未給匯款資料"))}
  else if(d.pdel){const id=d.pdel,p=people[id],ac=Object.keys(ACC).filter(k=>ACC[k]===id);dlg("刪除 "+p.name+"（"+id+"）",`<p class="cap">${p.role}・介紹人：${esc(upName(p.up))}</p><p class="cap">刪除後不能復原。不影響任何訂單和分潤。${ac.length?"他的 "+ac.length+" 個下單帳戶會一起移除。":""}</p><div class="wctl"><button class="btn" style="color:var(--bad)" data-pdelok="${id}">確定刪除</button></div>`)}
