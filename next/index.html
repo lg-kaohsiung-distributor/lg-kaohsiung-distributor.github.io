@@ -350,7 +350,7 @@ function init(d){TODAY=d.today||TODAY;NOW_PAY=TODAY.slice(0,7);setPER();
  ACC=d.AC||{};AL=d.AL||{};SALESMAP=d.SM||{};SS=d.SS||{};REL=d.rel||{};Object.assign(CFG,d.cfg||{});Object.keys(REL).forEach(id=>{if(people[id])people[id].up=upAt(people,id,TODAY)});
  orders=(d.O||[]).map(x=>({id:x.i,date:x.d,name:x.n,typ:x.t,sales:x.s,sk:skey(x.s),orderer:x.p,flag:x.f,chain:(x.h||[]).filter(id=>people[id]),cs:x.c.map(c=>({id:c[0],model:c[1],cat:c[2],pol:c[3],total:c[4],st:c[5],inst:c[6],done:c[7],cd:c[8],why:c[9]}))}));
  CATS={};orders.forEach(o=>o.cs.forEach(c=>{if(c.cat)CATS[c.model]=c.cat}));
- SALES=d.sales||[];NOTES=d.notes||[];S.accts=d.accts||[];S.hist=d.hist||[];S.sheetUrl=d.sheetUrl||"";S.user=d.me;
+ SALES=d.sales||[];NOTES=d.notes||[];S.accts=d.accts||[];S.hist=d.hist||[];S.sheetUrl=d.sheetUrl||"";if(!S.user||S.user.id!==d.me.id)S.xt="home";S.user=d.me;S.ui=d.me.ui||uiLocal();
  S.pay={};Object.entries(d.pay||{}).forEach(([pid,m])=>Object.entries(m).forEach(([mo,v])=>{S.pay[pid+"|"+mo]={st:v[0],why:v[1]||"",by:v[2]||"",at:v[3]||""}}));
  S.vis=d.vis||{};S.plog=d.plog||[];BR=d.BR||BR0;SB=d.SB||{};RK=d.rk||{};if(isS()&&!["bonus","wallet","orders"].includes(S.page))S.page="bonus";rebuild()}
 const ser=o=>({i:o.id,d:o.date,n:o.name,t:o.typ,s:o.sales,p:o.orderer||"",f:o.flag||"",h:o.chain,c:o.cs.map(c=>[c.id,c.model,c.cat,c.pol,c.total,c.st,c.inst,c.done,c.cd,c.why])});
@@ -520,9 +520,13 @@ const XI={cup:xi(104,'<g fill="none" stroke="url(#gd)" stroke-width="5"><path d=
 const XT=[["home","總覽"],["coin2","獎金明細"],["orders","訂單"],["me","我的"]];
 /* 下一級：每件加碼換級或達成獎金門檻，取最近的 */
 /* 右上角的版面入口：兩套前端都在同一個位置 */
-const UIS=[["ex","執行人員版","先看獎金、件數進度和自己的訂單"],["","原本版面","獎金、錢包和訂單查詢"]];
+const UIS=[["ex","執行人員版","先看獎金、件數進度和自己的訂單"],["old","原本版面","獎金、錢包和訂單查詢"]];
 const uiBtn=()=>isS()?`<button class="uib" data-uim="1" aria-label="選擇版面，目前是${UIS[exOn()?0:1][1]}">${ln('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 9v11"/>')}<span>版面</span><b>${UIS[exOn()?0:1][1]}</b></button>`:"";
-const uiMenu=()=>dlg("選擇版面",`<div class="xu">${UIS.map(([k,n,t])=>`<button class="${exOn()===(k==="ex")?"on":""}" data-ui="${k}" aria-pressed="${exOn()===(k==="ex")}"><b>${n}</b><small>${t}</small></button>`).join("")}</div><p class="cap" style="margin:10px 0 0">兩種版面的資料相同。選擇會記在你的帳號，下次登入直接使用。</p>`);
+/* 選擇存在帳號（後端 setUi）；後端還沒更新時先記在這台裝置 */
+const uiKey=()=>"shy_ui_"+S.user.id;
+function uiLocal(){try{return localStorage.getItem(uiKey())||""}catch(e){return""}}
+function uiSave(v){S.ui=v;if(S.user.ui===undefined){try{localStorage.setItem(uiKey(),v)}catch(e){}return}S.user.ui=v;api("setUi",{ui:v}).catch(()=>toast("版面選擇沒有存到，下次登入請再選一次"))}
+const uiMenu=()=>dlg("選擇版面",`<div class="xu">${UIS.map(([k,n,t])=>`<button class="${exOn()===(k==="ex")?"on":""}" data-ui="${k}" aria-pressed="${exOn()===(k==="ex")}"><b>${n}</b><small>${t}</small></button>`).join("")}</div><p class="cap" style="margin:10px 0 0">兩種版面的資料相同。選擇會記在${S.user.ui===undefined?"這台裝置":"你的帳號"}，下次登入直接使用。</p>`);
 function nextStep(x){if(!x.rule)return null;const r=x.rule,nob=x.set.t==="nob",a=r.tiers.map((v,i)=>i*10+1).filter(k=>!nob||k<=r.all).concat(nob?[r.all]:[],r.goals.map(g=>g[0])).filter(k=>k>x.n);if(!a.length)return null;const k=Math.min(...a),g=r.goals.find(g=>g[0]===k),t=nob&&k>=r.all?r.allAmt:r.tiers[Math.min(Math.floor((k-1)/10),r.tiers.length-1)],now=x.n?r.tiers[Math.min(Math.floor((x.n-1)/10),r.tiers.length-1)]:0;
  return{k,d:k-x.n,txt:[t!==now?(nob&&k>=r.all?"全部改用每件 ":"之後每件 ")+yen(t):"",g?"達成獎金 "+yen(g[1]):""].filter(Boolean).join("，")}}
 const xCard=(ic,t,body,lk,cls)=>`<section class="xc ${cls||""}"><div class="xt">${ic}<h2>${t}</h2>${lk||""}</div>${body}</section>`;
@@ -1222,7 +1226,7 @@ document.addEventListener("click",e=>{
  else if(d.xt){S.xt=d.xt;S.q="";S.st="all";S.mon="all";S.lim=30;closeD();render();$("#main").scrollTop=0}
  else if(d.xo){S.xt="orders";S.st=d.xo;S.mon="all";S.q="";S.lim=30;render()}
  else if(d.uim)uiMenu();
- else if(d.ui!==undefined){$("#dlg").close();S.ui=d.ui;S.xt="home";S.page="bonus";closeD();render()}
+ else if(d.ui!==undefined){$("#dlg").close();uiSave(d.ui);S.xt="home";S.page="bonus";closeD();render()}
  else if(d.foff){S.F[d.foff]="";S.lim=30;render()}
  else if(d.bank){const id=d.bank,p=people[id],on=!bankOk(p),form=S.pd&&S.pd.id===id&&$("#pname");if(form)readForm();p.bank=on?"Y":"N";if(form){formStep();render()}else walletDetail(id);save("setBank",{pids:[id],given:on},p.name+(on?" 已給匯款資料":" 改為未給匯款資料"))}
  else if(d.pdel){const id=d.pdel,p=people[id],ac=Object.keys(ACC).filter(k=>ACC[k]===id);dlg("刪除 "+p.name+"（"+id+"）",`<p class="cap">${p.role}・介紹人：${esc(upName(p.up))}</p><p class="cap">刪除後不能復原。不影響任何訂單和分潤。${ac.length?"他的 "+ac.length+" 個下單帳戶會一起移除。":""}</p><div class="wctl"><button class="btn" style="color:var(--bad)" data-pdelok="${id}">確定刪除</button></div>`)}
