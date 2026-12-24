@@ -316,6 +316,7 @@ body:has(.app.pm) .fso,body:has(.app.pm) .fsg{min-height:42px;font-size:15px}.fs
 .xm{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:15px}.xm:first-of-type{border-top:0}.xm span{flex:1}.xm small{color:var(--mute);font-size:13px}
 .xu{display:grid;grid-template-columns:1fr 1fr;gap:8px}.xu button{border:1px solid var(--x);background:var(--surface);border-radius:14px;padding:12px;text-align:left;font-size:14px}.xu button b{display:block}.xu button small{color:var(--mute);font-size:12px}.xu button.on{border:2px solid var(--accent);background:var(--accent-soft)}
 @media(max-width:374px){.xo{grid-template-columns:repeat(3,minmax(0,1fr))}.xo .dn{display:none}.xh>svg{width:80px;height:80px}.xh .v{font-size:34px}}
+.pvb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;background:var(--warn-bg);border-radius:12px;padding:6px 8px 6px 14px;font-size:13px}.pvb span{flex:1;min-width:150px}.pvb button{min-height:36px;padding:0 12px;border:1px solid var(--accent);border-radius:99px;background:var(--surface);color:var(--accent);font-size:13px;white-space:nowrap}
 .uib{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--accent);border-radius:99px;background:var(--surface);color:var(--accent);font-size:13px;white-space:nowrap}.uib svg{width:18px;height:18px;flex:none}.uib b{font-weight:600}.app.pm .uib b{display:none}.app.dm .uib span{display:none}
 @media(min-width:900px) and (max-width:1099px){.app.dm .uib b{display:none}.app.dm .uib span{display:inline}}
 </style></head><body>
@@ -350,7 +351,7 @@ function init(d){TODAY=d.today||TODAY;NOW_PAY=TODAY.slice(0,7);setPER();
  ACC=d.AC||{};AL=d.AL||{};SALESMAP=d.SM||{};SS=d.SS||{};REL=d.rel||{};Object.assign(CFG,d.cfg||{});Object.keys(REL).forEach(id=>{if(people[id])people[id].up=upAt(people,id,TODAY)});
  orders=(d.O||[]).map(x=>({id:x.i,date:x.d,name:x.n,typ:x.t,sales:x.s,sk:skey(x.s),orderer:x.p,flag:x.f,chain:(x.h||[]).filter(id=>people[id]),cs:x.c.map(c=>({id:c[0],model:c[1],cat:c[2],pol:c[3],total:c[4],st:c[5],inst:c[6],done:c[7],cd:c[8],why:c[9]}))}));
  CATS={};orders.forEach(o=>o.cs.forEach(c=>{if(c.cat)CATS[c.model]=c.cat}));
- SALES=d.sales||[];NOTES=d.notes||[];S.accts=d.accts||[];S.hist=d.hist||[];S.sheetUrl=d.sheetUrl||"";if(!S.user||S.user.id!==d.me.id)S.xt="home";S.user=d.me;S.ui=d.me.ui||uiLocal();
+ SALES=d.sales||[];NOTES=d.notes||[];S.accts=d.accts||[];S.hist=d.hist||[];S.sheetUrl=d.sheetUrl||"";setMe(d.me||null);
  S.pay={};Object.entries(d.pay||{}).forEach(([pid,m])=>Object.entries(m).forEach(([mo,v])=>{S.pay[pid+"|"+mo]={st:v[0],why:v[1]||"",by:v[2]||"",at:v[3]||""}}));
  S.vis=d.vis||{};S.plog=d.plog||[];BR=d.BR||BR0;SB=d.SB||{};RK=d.rk||{};if(isS()&&!["bonus","wallet","orders"].includes(S.page))S.page="bonus";rebuild()}
 const ser=o=>({i:o.id,d:o.date,n:o.name,t:o.typ,s:o.sales,p:o.orderer||"",f:o.flag||"",h:o.chain,c:o.cs.map(c=>[c.id,c.model,c.cat,c.pol,c.total,c.st,c.inst,c.done,c.cd,c.why])});
@@ -371,8 +372,8 @@ const S={mode:innerWidth>=900?"dm":"pm",user:null,page:"profit",per:"now",q:"",s
 const isA=()=>S.user&&S.user.role!=="sales";
 const isS=()=>S.user&&S.user.role==="sales";
 /* ───────── 雲端（Apps Script） ───────── */
-async function api(action,body){const r=await fetch(API,{method:"POST",body:JSON.stringify({action,token:S.token,...(body||{})}),headers:{"Content-Type":"text/plain;charset=utf-8"}});
- const j=await r.json();if(!j.ok&&j.relogin){dropToken();S.user=null;closeD();render()}if(!j.ok)throw new Error(j.err||"操作失敗");return j}
+async function api(action,body){if(S.user&&S.user.pv&&action!=="load"&&action!=="logout")throw new Error("預覽中只能看，不能修改");const r=await fetch(API,{method:"POST",body:JSON.stringify({action,token:S.token,...(body||{})}),headers:{"Content-Type":"text/plain;charset=utf-8"}});
+ const j=await r.json();if(!j.ok&&j.relogin){dropToken();setMe(null);closeD();render()}if(!j.ok)throw new Error(j.err||"操作失敗");return j}
 function dropToken(){S.token="";try{localStorage.removeItem(TK)}catch(e){}}
 const hm=()=>new Date().toTimeString().slice(0,5);
 function setSync(s){S.sync=s;const el=$("#sync");if(el){el.className="sync "+(s==="busy"?"busy":s==="err"?"err":"");el.querySelector("span").textContent=s==="busy"?"同步中…":s==="err"?"連不到雲端":"已同步 "+S.syncAt}}
@@ -521,7 +522,16 @@ const XT=[["home","總覽"],["coin2","獎金明細"],["orders","訂單"],["me","
 /* 下一級：每件加碼換級或達成獎金門檻，取最近的 */
 /* 右上角的版面入口：兩套前端都在同一個位置 */
 const UIS=[["ex","執行人員版","先看獎金、件數進度和自己的訂單"],["old","原本版面","獎金、錢包和訂單查詢"]];
-const uiBtn=()=>isS()?`<button class="uib" data-uim="1" aria-label="選擇版面，目前是${UIS[exOn()?0:1][1]}">${ln('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 9v11"/>')}<span>版面</span><b>${UIS[exOn()?0:1][1]}</b></button>`:"";
+const uiBtn=()=>{const n=isS()?UIS[exOn()?0:1][1]:"管理版面";return `<button class="uib" data-uim="1" aria-label="選擇版面，目前是${n}">${ln('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 9v11"/>')}<span>版面</span><b>${n}</b></button>`};
+/* 管理帳號預覽執行人員版：畫面改用選到的業務，S.real 保留真正登入的帳號；api() 會擋掉所有寫入 */
+const pvUser=n=>({id:S.real.id,name:n,role:"sales",sales:n,pv:true});
+function setMe(me){const same=S.user&&me&&S.user.id===me.id;if(!same){S.xt="home";S.pvn=""}S.real=me;S.user=me;if(!me){S.ui="";return}
+ if(S.pvn&&me.role!=="sales"){S.user=pvUser(S.pvn);S.ui="ex"}else S.ui=me.ui||uiLocal()}
+function pvGo(n){if(!S.pvn)S.pvb=S.page;S.pvn=n;setMe(S.real);S.xt="home";S.q="";S.st="all";S.mon="all";S.lim=30;closeD();render();$("#main").scrollTop=0}
+function pvEnd(){S.pvn="";setMe(S.real);S.page=S.pvb||"profit";S.q="";S.st="all";S.mon="all";S.lim=30;closeD();render();$("#main").scrollTop=0}
+const pvBar=()=>S.user.pv?`<div class="pvb"><span>預覽 <b>${esc(S.user.sales)}</b> 的畫面，只能看</span><button data-uim="1">換一位</button><button data-pvend="1">結束預覽</button></div>`:"";
+function pvMenu(){const L=Object.entries(SALESMAP).filter(([id])=>id!=="S00").sort((a,b)=>(SB[b[0]]?1:0)-(SB[a[0]]?1:0)||a[1].localeCompare(b[1],"zh-Hant"));
+ dlg("預覽執行人員版",`<p class="cap" style="margin:0 0 10px">選一位業務，看業務登入後的執行人員版。預覽只能看，不會改到帳號或資料。</p><label class="fld">業務<select id="pvs" data-fold="1" aria-label="業務"><option value="">請選擇業務</option>${staffOpts(L,([id,n])=>`<option value="${esc(n)}" ${S.pvn===n?"selected":""} data-l="${esc(n)}">${esc(n)}${SB[id]?"":"（還沒設定底薪制度）"}</option>`)}</select></label><button class="btn pri" style="margin-top:12px;width:100%" data-pvgo="1">開始預覽</button>`)}
 /* 選擇存在帳號（後端 setUi）；後端還沒更新時先記在這台裝置 */
 const uiKey=()=>"shy_ui_"+S.user.id;
 function uiLocal(){try{return localStorage.getItem(uiKey())||""}catch(e){return""}}
@@ -1178,7 +1188,7 @@ function render(){
  $("#hacct").innerHTML=S.mode==="dm"?`<span class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></span><span class="hname"><b>${esc(S.user.name)}</b> ${roleBadge(S.user.role)}</span><button class="hb" data-sync="1">同步</button><button class="hb" data-who-me="1">我的帳號</button><button class="hb" data-logout="1">登出</button>`:"";
  const who=S.mode==="pm"?`<div class="strip"><span class="sync" id="sync"><i></i><span>已同步 ${S.syncAt}</span></span><span>${esc(S.user.name)}${isS()?"・"+esc(S.user.sales):""}</span></div>`:"";
  const body=exOn()?exView():S.page==="profit"?profitView():S.page==="wallet"?walletView():S.page==="people"?peopleView():S.page==="orders"?ordersView():S.page==="import"?importView():S.page==="sales"?salesView():S.page==="log"?logView():S.page==="inv"?invView():S.page==="bonus"?bonusView():settingsView();
- $("#main").innerHTML=who+body;if(S.sync)setSync(S.sync);
+ $("#main").innerHTML=pvBar()+who+body;if(S.sync)setSync(S.sync);
  if(detail&&S.mode==="dm"&&!$("#detail").classList.contains("open")&&!$("#dbody").innerHTML)$("#dbody").innerHTML=PHT;
  if(keep){const q=$("#q");if(q){q.focus();q.setSelectionRange(pos,pos)}}
  const rd=$("#rdrop");if(rd){["dragover","dragenter"].forEach(e=>rd.addEventListener(e,ev=>{ev.preventDefault();rd.classList.add("over")}));["dragleave","drop"].forEach(e=>rd.addEventListener(e,()=>rd.classList.remove("over")));rd.addEventListener("drop",ev=>{ev.preventDefault();const f=ev.dataTransfer.files[0];if(f)readRel(f)})}
@@ -1187,7 +1197,7 @@ function render(){
 function dlg(t,h){$("#dlgt").textContent=t;$("#dlgb").innerHTML=h;if(!$("#dlg").open)$("#dlg").showModal()}
 /* ───────── 事件 ───────── */
 document.addEventListener("click",e=>{
- const t=e.target.closest("[data-xt],[data-xo],[data-ui],[data-uim],[data-foff],[data-bank],[data-pdel],[data-pdelok],[data-dupr],[data-mode],[data-lrole],[data-login],[data-logout],[data-who-me],[data-page],[data-mst],[data-per],[data-who],[data-ord],[data-st],[data-more],[data-rules],[data-sample],[data-apply],[data-cancelimp],[data-seenames],[data-toggle],[data-addacct],[data-relsample],[data-relapply],[data-relcancel],[data-eff],[data-wp],[data-pe],[data-pnew],[data-psave],[data-pok],[data-pback],[data-pcancel],[data-peff],[data-pacc-add],[data-pacc-del],[data-wpay],[data-whold],[data-wholdok],[data-wreset],[data-wvis],[data-wall],[data-menu],[data-navc],[data-gfold],[data-pexp],[data-wv],[data-wm],[data-pv],[data-ovm],[data-ppv],[data-tog],[data-tall],[data-sync],[data-note],[data-resetpw],[data-chpw],[data-getlog],[data-relbasis],[data-sleave],[data-sdelal],[data-saddal],[data-snew],[data-snewfrom],[data-smap],[data-sopen],[data-sf],[data-relonly],[data-sren],[data-monall],[data-yr]");
+ const t=e.target.closest("[data-xt],[data-xo],[data-ui],[data-uim],[data-pvgo],[data-pvend],[data-foff],[data-bank],[data-pdel],[data-pdelok],[data-dupr],[data-mode],[data-lrole],[data-login],[data-logout],[data-who-me],[data-page],[data-mst],[data-per],[data-who],[data-ord],[data-st],[data-more],[data-rules],[data-sample],[data-apply],[data-cancelimp],[data-seenames],[data-toggle],[data-addacct],[data-relsample],[data-relapply],[data-relcancel],[data-eff],[data-wp],[data-pe],[data-pnew],[data-psave],[data-pok],[data-pback],[data-pcancel],[data-peff],[data-pacc-add],[data-pacc-del],[data-wpay],[data-whold],[data-wholdok],[data-wreset],[data-wvis],[data-wall],[data-menu],[data-navc],[data-gfold],[data-pexp],[data-wv],[data-wm],[data-pv],[data-ovm],[data-ppv],[data-tog],[data-tall],[data-sync],[data-note],[data-resetpw],[data-chpw],[data-getlog],[data-relbasis],[data-sleave],[data-sdelal],[data-saddal],[data-snew],[data-snewfrom],[data-smap],[data-sopen],[data-sf],[data-relonly],[data-sren],[data-monall],[data-yr]");
  if(!t){if(e.target.id==="scrim"||e.target.id==="dclose")closeD();return}
  const d=t.dataset;if(t.closest("#dlg")&&(d.page||d.sync||d.logout))$("#dlg").close();
  if(d.mode){S.pref=d.mode;render()}
@@ -1197,6 +1207,7 @@ document.addEventListener("click",e=>{
  else if(d.sync)reload();
  else if(d.getlog){S.log=null;render();getLog()}
  else if(d.note){const t=$("#notet").value.trim();if(!t){toast("請輸入內容");return}t&&save("addNote",{oid:d.note,text:t},"備註已存到雲端")}
+ else if(d.whoMe!==undefined&&S.user.pv)toast("預覽中不能改帳號，請先結束預覽");
  else if(d.whoMe!==undefined){dlg("我的帳號",`<p>${esc(S.user.name)}　${roleBadge(S.user.role)}　<span class="mute">帳號 ${esc(S.user.id)}</span></p><table class="px"><tr><th></th><th>${isA()?"你":"管理端"}</th><th>${S.user.role==="sales"?"你":"業務端"}</th></tr>${PERM.map(r=>`<tr><td>${r[0]}</td><td class="y">${r[1]}</td><td class="${r[2]==="—"?"n":""}">${typeof r[2]==="function"?r[2]():r[2]}</td></tr>`).join("")}</table><h3 style="margin-top:14px">改我的密碼</h3><div class="f" style="margin-top:6px"><input id="opw" type="password" placeholder="目前密碼"><input id="npw2" type="password" placeholder="新密碼（至少 6 碼）"></div><button class="btn pri" style="margin-top:8px" data-chpw="1">改密碼</button>`)}
  else if(d.chpw){const o=$("#opw").value,n=$("#npw2").value;if(n.length<6){toast("新密碼至少 6 碼");return}api("changePass",{old:o,pass:n}).then(()=>{$("#dlg").close();toast("密碼已更新")}).catch(e=>toast(e.message))}
  else if(d.resetpw){dlg("改密碼："+d.resetpw,`<p class="cap">改完後，這個帳號在其他裝置要重新登入。</p><div class="f" style="margin-top:6px"><input id="rpw" type="text" placeholder="新密碼（至少 6 碼）" autocomplete="off"><button class="btn pri" id="rpwok">確定</button></div>`);$("#rpwok").onclick=()=>{const p=$("#rpw").value;if(p.length<6){toast("密碼至少 6 碼");return}$("#dlg").close();save("resetPass",{id:d.resetpw,pass:p},"密碼已更新")}}
@@ -1225,7 +1236,9 @@ document.addEventListener("click",e=>{
  else if(d.wp)walletDetail(d.wp);
  else if(d.xt){S.xt=d.xt;S.q="";S.st="all";S.mon="all";S.lim=30;closeD();render();$("#main").scrollTop=0}
  else if(d.xo){S.xt="orders";S.st=d.xo;S.mon="all";S.q="";S.lim=30;render()}
- else if(d.uim)uiMenu();
+ else if(d.uim)S.real.role==="sales"?uiMenu():pvMenu();
+ else if(d.pvgo){const n=$("#pvs").value;if(!n)return toast("請先選一位業務");$("#dlg").close();pvGo(n)}
+ else if(d.pvend)pvEnd();
  else if(d.ui!==undefined){$("#dlg").close();uiSave(d.ui);S.xt="home";S.page="bonus";closeD();render()}
  else if(d.foff){S.F[d.foff]="";S.lim=30;render()}
  else if(d.bank){const id=d.bank,p=people[id],on=!bankOk(p),form=S.pd&&S.pd.id===id&&$("#pname");if(form)readForm();p.bank=on?"Y":"N";if(form){formStep();render()}else walletDetail(id);save("setBank",{pids:[id],given:on},p.name+(on?" 已給匯款資料":" 改為未給匯款資料"))}
