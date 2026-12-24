@@ -777,6 +777,9 @@ async function readFile(f){
   S.imp={res:Object.assign(analyze(rowsToContracts(rows),f.name),{sheet}),head,file:f.name}}
  catch(e){S.imp={err:"讀不了這個檔案："+e.message,file:f.name}}
  render()}
+/* 舊訂單匯入後的分潤怎麼算；月份跟著「開始記錄匯款的月份」與發放設定變 */
+function oldNote(){const from=addM(CFG.payStart,-CFG.lag),M=m=>m.replace("-","/"),when=(CFG.lag===0?"完成當月":CFG.lag===1?"完成次月":`完成後第 ${CFG.lag} 個月`)+(CFG.payDay>=31?"月底":" "+CFG.payDay+" 號");
+ return `<div class="card"><h3>舊訂單（含 2025 年）匯入後，分潤怎麼算</h3><table class="tbl"><tr><th>合約狀態</th><th>分潤</th></tr>${[["還沒完成","列為「預計」，現在不用付"],[M(addM(from,-1))+" 以前完成","視為已匯款 <span class=\"pill p-wait\">待確認</span>"],[M(from)+" 以後完成",when+"發放；沒標「已匯款」會自動帶到下個月"],["已取消","不算分潤"]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table><p class="cap">待確認：${M(addM(from,-1))} 以前完成的合約，分潤是否都已付清？如果有人還沒拿到，不會出現在待付名單。</p></div>`}
 function importView(){
  const I=S.imp;let h=`<div class="card">${HH("匯入 LG 訂單資料","用 LG 匯出的「歷史訂單」Excel。系統依合約編號比對：新的新增、狀態有變的更新、沒變的不動。")}`;
  if(!I||I.err||I.busy){h+=`<div class="drop" id="drop"><b>${I&&I.busy?"讀取中…":"把 Excel 檔拖到這裡"}</b><span class="sm mute">或</span><label class="btn pri">選擇檔案<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></label></div>`;
@@ -792,6 +795,7 @@ function importView(){
  h+="</div>";
  const need=REQ.map(c=>`<span class="pill p-x">${c}</span>`).join(" ")+' <span class="pill p-x">客戶編號（選填，同名時用來分辨）</span>';
  h+=`<div class="card">${tip("<h3>檔案需要的欄位</h3>","用 LG 匯出的原檔就可以，系統會自動檢查。")}<div style="display:flex;flex-wrap:wrap;gap:4px">${need}</div></div>`;
+ h+=oldNote();
  h+=`${HS("匯入紀錄")}<div class="list">${S.hist.map(x=>`<div class="row"><span class="a">${esc(x.file)}</span><span class="r">${x.n} ${x.kind==="關係鏈"?"人":"張"}</span><span class="s">${x.kind} · ${x.at}</span><span class="rs">${x.kind==="關係鏈"?(x.c?"新增 "+x.c+"、變更 "+x.upd:""):x.c+" 份合約"+(x.upd?" · 更新 "+x.upd:"")}</span></div>`).join("")}</div>`;
 
  return h;
