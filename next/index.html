@@ -293,6 +293,11 @@ body:has(.app.pm) .fso,body:has(.app.pm) .fsg{min-height:42px;font-size:15px}.fs
 /* 間距：區塊之間拉開、區塊裡面留白 */
 .app.dm main{gap:18px}.app.pm main{gap:14px}.hs,.hd{margin:14px 0 -6px}.app.dm .card{padding:18px 20px}.app.pm .card{padding:15px 16px}.card.acs,.app.dm .card.acs,.app.pm .card.acs{padding-top:4px;padding-bottom:4px}
 .app .card.mbs:has(>.sb[aria-expanded=false]){padding-top:2px;padding-bottom:2px}.bcalc .calc>span:first-child,.bcalc .calc b{font-weight:500}.cap+.btn,.cap+.wctl,.cap+.f{margin-top:10px!important}
+/* v15 版面：選項一律換行、不橫向藏起來；視窗較窄時清單欄跟著縮，明細才放得下 */
+.chips{flex-wrap:wrap;overflow:visible}.app.dm{grid-template-columns:208px clamp(420px,38vw,500px) minmax(0,1fr)}.app.dm.nc{grid-template-columns:68px clamp(420px,38vw,500px) minmax(0,1fr)}@media(max-width:1100px){.app.dm{grid-template-columns:172px clamp(330px,36vw,400px) minmax(0,1fr)}.app.dm.nc{grid-template-columns:68px clamp(330px,40vw,420px) minmax(0,1fr)}}@media(max-width:1000px){.app.dm{grid-template-columns:150px clamp(320px,36vw,360px) minmax(0,1fr)}}
+.dpad{grid-template-columns:minmax(0,1fr)}.app.pm .dpad .sec{margin-left:-16px;margin-right:-16px}
+.lgr span{white-space:normal;overflow:visible;overflow-wrap:anywhere}#perm+.fsb,#wmon+.fsb{flex:1}#flt+.fsb{min-width:104px}
+.fon{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.fon button{border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:4px 12px;min-height:32px;font-size:var(--t-sub)}
 </style></head><body>
 <div class="app pm" id="app">
 <header class="top"><div class="brand"><span class="mark">尚合雅</span><div><div class="brand-n">Shang He Ya<span class="demotag">測試版</span></div><h1 id="pt">分潤與訂單查詢</h1></div></div><div id="hacct"></div><div class="seg" id="mode" aria-label="切換版面"><button data-mode="pm">手機</button><button data-mode="dm">電腦</button></div></header>
@@ -342,7 +347,7 @@ function rebuild(){
 /* 帳號與狀態 */
 let tk0="";try{tk0=localStorage.getItem(TK)||""}catch(e){}
 const S={mode:innerWidth>=900?"dm":"pm",user:null,page:"profit",per:"now",q:"",st:"all",mon:"all",who:null,sel:null,lim:30,
- accts:[],pay:{},vis:{},wf:"all",pf:"all",pd:null,plog:[],imp:null,rel:null,hist:[],token:tk0,boot:!!tk0,sync:"",syncAt:"",log:null,sheetUrl:"",lerr:""};
+ accts:[],pay:{},vis:{},F:{},pd:null,plog:[],imp:null,rel:null,hist:[],token:tk0,boot:!!tk0,sync:"",syncAt:"",log:null,sheetUrl:"",lerr:""};
 const isA=()=>S.user&&S.user.role!=="sales";
 const isS=()=>S.user&&S.user.role==="sales";
 /* ───────── 雲端（Apps Script） ───────── */
@@ -429,7 +434,7 @@ function profitView(){
  if(S.per.startsWith("m:")){
   const c0=sum(S.per);tot=mos.reduce((a,m)=>a+sum("m:"+m),0)||1;curL=pname(S.per);
   pi=[{v:c0,c:"var(--accent)",t:curL+" "+yen(c0)},{v:tot-c0,c:"var(--x)",t:"其他月份 "+yen(tot-c0)}];pct=Math.round(c0/tot*100)+"%";
-  strip='<div class="mchips">'+mos.map(m=>`<button class="mc ${S.per==="m:"+m?"on":""}" data-per="m:${m}"><span>${mlab(m)}${m===NOW_PAY?"（本月）":""}</span><b>${yen(sum("m:"+m))}</b><small>${cnt("m:"+m)} 份合約</small></button>`).join("")+"</div>";
+  strip=monSel("perm",mos,S.per.slice(2),m=>yen(sum("m:"+m))+"・"+cnt("m:"+m)+" 份");
  }else{
   const pers=PER.filter(p=>p[0]==="now"||p[0]==="paid"||p[0]==="est"||sum(p[0])>0);
   if(!pers.find(p=>p[0]===S.per))S.per="now";
@@ -450,8 +455,8 @@ function profitView(){
   if(ol.length>S.lim)h+='<button class="more" data-more="1">再看更多</button>';
  }else{
   const g={};rows.forEach(l=>{(g[l.pid]??={pid:l.pid,amt:0,cs:new Set()});g[l.pid].amt+=l.amt;g[l.pid].cs.add(l.c.id)});
-  let gl=Object.values(g).sort((a,b)=>b.amt-a.amt);const q=S.q.trim(),nb=gl.filter(x=>noBank(x.pid));if(S.bf)gl=nb;if(q)gl=gl.filter(x=>people[x.pid].name.includes(q));
-  h+=`${HS(`領款人清單（${gl.length} 位）`)}<div class="f"><input id="q" type="search" placeholder="找領款人姓名" value="${esc(q)}"></div>${bankChip(nb.length)}<div class="list">`+(gl.length?gl.map(x=>`<button class="row ${S.who===x.pid?"on":""}" data-who="${x.pid}"><span class="a">${esc(people[x.pid].name)} ${bankTag(x.pid)}</span><span class="r">${yen(x.amt)}</span><span class="s">${people[x.pid].dealer?"經銷商":"介紹人"}</span><span class="rs">${x.cs.size} 份合約</span></button>`).join(""):'<div class="empty">沒有符合的人。</div>')+"</div>";
+  let gl=Object.values(g).sort((a,b)=>b.amt-a.amt);const q=S.q.trim(),fl=filt(gl,["role","line","bank"],x=>people[x.pid]);gl=fl.L;if(q)gl=gl.filter(x=>people[x.pid].name.includes(q));
+  h+=`${HS(`領款人清單（${gl.length} 位）`)}<div class="f"><input id="q" type="search" placeholder="找領款人姓名" value="${esc(q)}">${fl.sel}</div>${fl.on}<div class="list">`+(gl.length?gl.map(x=>`<button class="row ${S.who===x.pid?"on":""}" data-who="${x.pid}"><span class="a">${esc(people[x.pid].name)} ${bankTag(x.pid)}</span><span class="r">${yen(x.amt)}</span><span class="s">${people[x.pid].dealer?"經銷商":"介紹人"}</span><span class="rs">${x.cs.size} 份合約</span></button>`).join(""):'<div class="empty">沒有符合的人。</div>')+"</div>";
  }
  if(!isS()){const g={};orders.forEach(o=>o.cs.forEach(c=>{const r=noLine(o,c);if(r&&!lines.some(l=>l.c===c))g[r]=(g[r]||0)+1}));if(Object.keys(g).length)h+=`<div class="card">${tip("<h3>還算不出分潤的合約</h3>","補齊資料或在關係鏈建立下單人後，會自動算進來。")}${FG(Object.entries(g).map(([k,v])=>[k,v+" 份"]))}</div>`}
  return h;
@@ -536,10 +541,10 @@ function walletMonth(){
  if(!S.wm||!D[S.wm])S.wm=D[NOW_PAY]?NOW_PAY:ms[0];
  const d=D[S.wm],T=wmSum(S.wm,d);
  let h=`<section class="card hero"><div><div class="lb">${adm?"全部":"我的訂單"} · ${MM(S.wm)} 發放</div><div class="amt">${yen(T.t)}</div><div class="sub">${T.n} 位領款人・${wmNote(S.wm,T)}</div></div></section>`;
- h+='<div class="mchips">'+ms.map(m=>{const r=wmSum(m,D[m]);return `<button class="mc ${S.wm===m?"on":""}" data-wm="${m}"><span>${MM(m)}${m===NOW_PAY?"（本月）":""}</span><b>${yen(r.t)}</b><small>${m<NOW_PAY?(r.hold?"部分沒匯":"已匯款"):m>NOW_PAY?"之後發放":payDate(m)+" 發放"}</small></button>`}).join("")+"</div>";
+ h+=monSel("wmon",ms,S.wm,m=>{const r=wmSum(m,D[m]);return yen(r.t)+"・"+(m<NOW_PAY?(r.hold?"部分沒匯":"已匯款"):m>NOW_PAY?"之後發放":payDate(m)+" 發放")});
  if(!canNames())return h+'<p class="cap">目前設定為業務端不顯示領款人，這裡只看到合計。</p>';
- const q=S.q.trim();let gl=Object.entries(d).map(([pid,a])=>({pid,a})).sort((x,y)=>y.a-x.a);const nb=gl.filter(x=>noBank(x.pid));if(S.bf&&adm)gl=nb;if(q)gl=gl.filter(x=>people[x.pid].name.includes(q));
- h+=`${HS(`領款人清單（${gl.length} 位）`)}<div class="f"><input id="q" type="search" placeholder="找姓名" value="${esc(q)}"></div>${bankChip(nb.length)}<div class="list">`+(gl.length?gl.slice(0,S.lim).map(x=>{const st=PAYST(x.pid,S.wm);return `<button class="row ${S.who===x.pid?"on":""}" data-wp="${x.pid}"><span class="a">${esc(people[x.pid].name)} ${lineTag(people[x.pid].line)} ${bankTag(x.pid)}</span><span class="r">${yen(x.a)}</span><span class="s">${people[x.pid].dealer?"經銷商":"介紹人"}</span><span class="rs">${wpill(st)}</span></button>`}).join(""):'<div class="empty">沒有符合的人。</div>')+"</div>";
+ const q=S.q.trim();let gl=Object.entries(d).map(([pid,a])=>({pid,a})).sort((x,y)=>y.a-x.a);const fl=filt(gl,["pay","role","line","bank"],x=>people[x.pid],x=>PAYST(x.pid,S.wm));gl=fl.L;if(q)gl=gl.filter(x=>people[x.pid].name.includes(q));
+ h+=`${HS(`領款人清單（${gl.length} 位）`)}<div class="f"><input id="q" type="search" placeholder="找姓名" value="${esc(q)}">${fl.sel}</div>${fl.on}<div class="list">`+(gl.length?gl.slice(0,S.lim).map(x=>{const st=PAYST(x.pid,S.wm);return `<button class="row ${S.who===x.pid?"on":""}" data-wp="${x.pid}"><span class="a">${esc(people[x.pid].name)} ${lineTag(people[x.pid].line)} ${bankTag(x.pid)}</span><span class="r">${yen(x.a)}</span><span class="s">${people[x.pid].dealer?"經銷商":"介紹人"}</span><span class="rs">${wpill(st)}</span></button>`}).join(""):'<div class="empty">沒有符合的人。</div>')+"</div>";
  if(gl.length>S.lim)h+='<button class="more" data-more="1">再看更多</button>';
  return h}
 function walletOverview(){
@@ -556,19 +561,17 @@ function walletView(){
  if(S.wv==="mo")return wvt+walletMonth();
  if(S.wv==="ov")return wvt+walletOverview();
  const P=walletPeople(),T={real:0,fut:0,est:0,gotNow:0};P.forEach(x=>{["real","fut","est","gotNow"].forEach(k=>T[k]+=x.w[k])});
- const adm=!isS(),act=x=>x.w.real+x.w.gotNow>0,cnt=k=>P.filter(x=>act(x)&&(k==="all"||x.w.st===k)).length,mo=+NOW_PAY.slice(5);
+ const adm=!isS(),act=x=>x.w.real+x.w.gotNow>0,mo=+NOW_PAY.slice(5);
  const it=[{v:T.real,c:"var(--accent)",l:"已實現錢包",s:yen(T.real),t:"已實現 "+yen(T.real)},{v:T.fut,c:"var(--sage)",l:"未實現錢包",s:yen(T.fut),t:"未實現 "+yen(T.fut)},{v:T.gotNow,c:"var(--ok)",l:"本月已匯款",s:yen(T.gotNow),t:"本月已匯款 "+yen(T.gotNow)}];
  let h=wvt+`<section class="card hero"><div>${tip(`<span class="lb">${adm?"":"我的訂單 · "}已實現錢包</span>`,`<b>已實現</b>：這個月要發的錢，沒標記「已匯款」會自動併到下個月。<br><b>未實現</b>：合約已完成，還沒到發放月。<br><b>預計</b>：合約還沒完成，不進錢包。<br><button class="lnk" data-rules="1">完整計算規則</button>`)}<div class="amt">${yen(T.real)}</div><div class="sub">${P.filter(x=>x.w.real>0).length} 位待領${T.est?"・另有 "+yen(T.est)+" 還沒完成（預計）":""}</div></div>${donut(it,P.filter(x=>x.w.real>0).length,"位待領")}</section>`;
  h+=`<div class="tiles wl"><div class="tile"><span class="t"><i class="d" style="background:var(--accent)"></i>已實現</span><b>${yen(T.real)}</b><small>${payDate(NOW_PAY)} 發放</small></div><div class="tile"><span class="t"><i class="d" style="background:var(--sage)"></i>未實現</span><b>${yen(T.fut)}</b><small>${mo+1>12?1:mo+1} 月起發</small></div><div class="tile"><span class="t"><i class="d" style="background:var(--ok)"></i>已匯款</span><b>${yen(T.gotNow)}</b><small>${mo} 月</small></div></div>`;
  if(!canNames()){return h+'<p class="cap">目前設定為業務端不顯示領款人，這裡只看到合計。</p>'}
  let gl=P.filter(x=>x.w.real+x.w.gotNow+x.w.fut>0);
- if(adm){h+='<div class="chips" style="margin-top:4px">'+[["all","全部"],["todo","待發放"],["paid","已匯款"],["hold","暫不發放"]].map(x=>`<button class="chip ${S.wf===x[0]?"on":""}" data-wf="${x[0]}">${x[1]}<small>${cnt(x[0])}</small></button>`).join("")+"</div>";
-  if(S.wf!=="all")gl=gl.filter(x=>act(x)&&x.w.st===S.wf);
-  const todo=P.filter(x=>x.w.real>0&&x.w.st==="todo");
-  if(!S.bf&&todo.length&&S.wf!=="paid"&&S.wf!=="hold")h+=`<p style="margin:8px 0"><button class="btn pri" data-wall="1">待發放的 ${todo.length} 位，全部標記已匯款（${yen(todo.reduce((a,x)=>a+x.w.real,0))}）</button></p>`}
- const nb=gl.filter(x=>noBank(x.pid));if(S.bf&&adm)gl=nb;const q=S.q.trim();if(q)gl=gl.filter(x=>people[x.pid].name.includes(q));
+ if(adm){  const todo=P.filter(x=>x.w.real>0&&x.w.st==="todo");
+  if(todo.length&&!Object.values(S.F).some(Boolean))h+=`<p style="margin:8px 0"><button class="btn pri" data-wall="1">待發放的 ${todo.length} 位，全部標記已匯款（${yen(todo.reduce((a,x)=>a+x.w.real,0))}）</button></p>`}
+ const fl=filt(gl,["pay","role","line","bank"],x=>people[x.pid],x=>act(x)?x.w.st:"future");gl=fl.L;const q=S.q.trim();if(q)gl=gl.filter(x=>people[x.pid].name.includes(q));
  gl.sort((a,b)=>(b.w.real+b.w.gotNow)-(a.w.real+a.w.gotNow)||b.w.fut-a.w.fut);
- h+=`${HS(`個人錢包（${gl.length} 人）`)}<div class="f"><input id="q" type="search" placeholder="找姓名" value="${esc(q)}"></div>${bankChip(nb.length)}<div class="list">`+(gl.length?gl.slice(0,S.lim).map(x=>{const paid=x.w.st==="paid"&&x.w.real===0,k=x.w.real+x.w.gotNow>0?x.w.st:"future";
+ h+=`${HS(`個人錢包（${gl.length} 人）`)}<div class="f"><input id="q" type="search" placeholder="找姓名" value="${esc(q)}">${fl.sel}</div>${fl.on}<div class="list">`+(gl.length?gl.slice(0,S.lim).map(x=>{const paid=x.w.st==="paid"&&x.w.real===0,k=x.w.real+x.w.gotNow>0?x.w.st:"future";
   return `<button class="row ${S.who===x.pid?"on":""}" data-wp="${x.pid}"><span class="a">${esc(people[x.pid].name)} ${lineTag(people[x.pid].line)} ${bankTag(x.pid)}</span><span class="r">${yen(paid?x.w.gotNow:x.w.real)}</span><span class="s">${paid?"本月已匯款":"已實現"}・未實現 ${yen(x.w.fut)}</span><span class="rs">${wpill(k)}${S.vis[x.pid]?' <span class="pill p-ok">本人可看</span>':""}</span></button>`}).join(""):'<div class="empty">沒有符合的人。</div>')+"</div>";
  if(gl.length>S.lim)h+='<button class="more" data-more="1">再看更多</button>';
  return h}
@@ -602,7 +605,17 @@ const bankNeed=p=>p.pay!=="不發放"&&p.pay!=="現金交給業務轉交";
 const bankOk=p=>p.bank==="Y"||(p.bank!=="N"&&paidEver(p.id));
 const noBank=pid=>!isS()&&!!people[pid]&&bankNeed(people[pid])&&!bankOk(people[pid]);
 const bankTag=pid=>noBank(pid)?'<span class="pill p-wait">未給匯款資料</span>':"";
-const bankChip=n=>isS()?"":`<div class="chips" style="margin:4px 0 8px"><button class="chip ${S.bf?"on":""}" data-bf="1" aria-pressed="${!!S.bf}">未給匯款資料<small>${n}</small></button></div>`;
+/* 篩選收成一個選單：先選分類（身分、LINE、匯款資料…），再選項目；不同分類可以同時選，已選的列在下面，點一下取消 */
+const BANKF={no:"未給匯款資料",yes:"已給匯款資料",na:"不需要匯款資料"},bankKey=p=>!bankNeed(p)?"na":bankOk(p)?"yes":"no";
+const FCAT={role:["身分",p=>p.role,v=>v],line:["LINE",p=>p.line||"未填",v=>v==="_no"?"LINE 未加或不加":"LINE "+v],bank:["匯款資料",bankKey,v=>BANKF[v]],pay:["發放狀態",null,v=>WST[v][0]]};
+const fHit=(k,v,x)=>k==="line"&&v==="_no"?lineNo(x):x===v;
+/* L：清單；P(x)：取出人員；st(x)：發放狀態（沒有就不列這一類） */
+function filt(L,keys,P,st){if(isS())return{L,sel:"",on:""};const val=(k,x)=>k==="pay"?st(x):FCAT[k][1](P(x)),act=keys.filter(k=>S.F[k]);
+ const opts=k=>{const n={};L.forEach(x=>{const v=val(k,x);if(v)n[v]=(n[v]||0)+1});const o=Object.entries(n);if(k==="line"&&n["未加"]&&n["不加"])o.unshift(["_no",n["未加"]+n["不加"]]);if(S.F[k]&&!o.some(e=>e[0]===S.F[k]))o.push([S.F[k],0]);return o};
+ const sel=`<select id="flt" data-fold="1" aria-label="篩選"><option value="" selected data-on="${act.length?0:1}" data-l="篩選${act.length?`（${act.length}）`:""}">不篩選，顯示全部</option>${keys.map(k=>`<optgroup label="${FCAT[k][0]}${S.F[k]?"：已選":""}">${opts(k).map(([v,n])=>`<option value="${k}=${esc(v)}" data-on="${S.F[k]===v?1:0}">${S.F[k]===v?"✓ ":""}${esc(FCAT[k][2](v))}（${n}）</option>`).join("")}</optgroup>`).join("")}</select>`;
+ return{L:L.filter(x=>act.every(k=>fHit(k,S.F[k],val(k,x)))),sel,on:act.length?`<div class="fon">${act.map(k=>`<button data-foff="${k}" aria-label="取消篩選 ${esc(FCAT[k][2](S.F[k]))}">${esc(FCAT[k][2](S.F[k]))} ✕</button>`).join("")}</div>`:""}}
+/* 月份選單：依年份收合，選項帶金額 */
+const monSel=(id,ms,cur,amt)=>`<div class="f"><select id="${id}" data-fold="1" aria-label="月份">${[...new Set(ms.map(m=>m.slice(0,4)))].map(y=>`<optgroup label="${y} 年">${ms.filter(m=>m.startsWith(y)).map(m=>{const t=+m.slice(5)+" 月"+(m===NOW_PAY?"（本月）":"");return `<option value="${m}" ${m===cur?"selected":""} data-l="${y} 年 ${t}">${t}　${amt(m)}</option>`}).join("")}</optgroup>`).join("")}</select></div>`;
 function bankCard(pid){const p=people[pid];if(!p)return"";if(!bankNeed(p))return `<div class="card"><b>匯款資料</b><p class="cap">發放方式是「${esc(p.pay)}」，不需要匯款資料。</p></div>`;const ok=bankOk(p);
  return `<div class="card"><div class="vrow"><div><b>匯款資料</b> <span class="pill ${ok?"p-ok":"p-wait"}">${ok?"已給":"未給"}</span></div><button class="sw ${ok?"on":""}" data-bank="${pid}" role="switch" aria-checked="${ok}" aria-label="已給匯款資料"></button></div></div>`}
 /* 刪除人員：只有沒牽涉到任何訂單、下線、匯款紀錄的人才能刪（後端會再檢查一次） */
@@ -629,11 +642,11 @@ function exportChain(){
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="尚合雅關係鏈_"+TODAY.replace(/-/g,"")+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
  toast("已匯出 "+rows.length+" 筆（含業務）")}
 function peopleView(){
- const q=S.q.trim(),rf=S.pf,cnt={};Object.values(people).forEach(p=>cnt[p.role]=(cnt[p.role]||0)+1);
+ const q=S.q.trim(),cnt={};Object.values(people).forEach(p=>cnt[p.role]=(cnt[p.role]||0)+1);
  const oc={},dn={};orders.forEach(o=>{if(o.orderer)oc[o.orderer]=(oc[o.orderer]||0)+1});Object.values(people).forEach(p=>{if(p.up)dn[p.up]=(dn[p.up]||0)+1});
  const miss={};orders.forEach(o=>{if(!o.orderer&&!isDupFlag(o)&&o.stat!=="cancel")(miss[o.name]??=[]).push(o)});
  const ml=Object.entries(miss).sort((a,b)=>b[1].length-a[1].length);
- let L=Object.values(people).filter(p=>(rf==="all"||(rf==="_noline"?lineNo(p.line):rf==="_nobank"?noBank(p.id):p.role===rf))&&(!q||p.name.includes(q)||p.id.includes(q)));
+ const fl=filt(Object.values(people),["role","line","bank"],p=>p);let L=fl.L.filter(p=>!q||p.name.includes(q)||p.id.includes(q));
  L.sort((a,b)=>(oc[b.id]||0)-(oc[a.id]||0)||a.id.localeCompare(b.id));
  let h=`<section class="card">${HH("人員與關係鏈","修改後會先列出對分潤的影響，確認才生效。重複建立的人點進去可以刪除；有訂單、下線或匯款紀錄的不能刪，不再發放請改成「不發放」。")}<p class="cap">目前 ${Object.keys(people).length} 人：${Object.entries(cnt).map(([k,v])=>k+" "+v).join("、")}</p><div class="f" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-pnew="1">＋新增人員</button><button class="btn" data-pexp="1">匯出全部關係鏈（CSV）</button></div></section>`;
   const dupG={};orders.forEach(o=>{if(!o.orderer&&isDupFlag(o)&&o.stat!=="cancel")(dupG[cuOf(o)||o.id]??=[]).push(o)});const dl=Object.entries(dupG);
@@ -641,8 +654,7 @@ function peopleView(){
  if(ml.length)h+=`<details class="card"><summary><b>找不到下單人的客戶（${ml.length} 位）</b></summary><p class="cap">建立後，訂單會自動對上並計算分潤。</p><div class="list">${ml.slice(0,15).map(([n,os])=>`<button class="row" data-pnew="1" data-pname="${esc(n)}"><span class="a">${esc(n)}</span><span class="r">${os.length} 張</span><span class="s">下單 ${os.map(o=>o.date).sort()[0]} 起</span><span class="rs"><span class="pill p-wait">建立</span></span></button>`).join("")}</div>${ml.length>15?`<p class="cap">另有 ${ml.length-15} 位</p>`:""}</details>`;
  h+=`<div class="vt" style="margin-top:8px">${[["list","清單"],["tree","關係樹"]].map(x=>`<button class="${S.ppv===x[0]?"on":""}" data-ppv="${x[0]}">${x[1]}</button>`).join("")}</div>`;
  if(S.ppv==="tree")h+=treeHtml(q,oc);else{
- h+='<div class="chips" style="margin-top:8px">'+[["all","全部"],...ROLES.map(r=>[r,r]),["_noline","LINE 未加／不加"],["_nobank","未給匯款資料"]].map(x=>`<button class="chip ${rf===x[0]?"on":""}" data-pf="${x[0]}">${x[1]}<small>${x[0]==="all"?Object.keys(people).length:x[0]==="_noline"?Object.values(people).filter(p=>lineNo(p.line)).length:x[0]==="_nobank"?Object.keys(people).filter(noBank).length:cnt[x[0]]||0}</small></button>`).join("")+"</div>";
- h+=`<div class="f"><input id="q" type="search" placeholder="找姓名或編號" value="${esc(q)}"></div><div class="list">`+(L.length?L.slice(0,S.lim).map(p=>`<button class="row ${S.pd&&S.pd.id===p.id?"on":""}" data-pe="${p.id}"><span class="a">${esc(p.name)} ${lineTag(p.line)}</span><span class="r">${oc[p.id]||0} 張</span><span class="s">${p.role}・介紹人：${esc(upName(p.up))}</span><span class="rs">${p.pay==="不發放"?'<span class="pill p-bad">不發放</span>':""}${dn[p.id]?` 下線 ${dn[p.id]}`:""}</span></button>`).join(""):'<div class="empty">沒有符合的人。</div>')+"</div>";
+ h+=`<div class="f"><input id="q" type="search" placeholder="找姓名或編號" value="${esc(q)}">${fl.sel}</div>${fl.on}${q||fl.on?`<p class="cap" style="margin:8px 2px 0">符合 ${L.length} 人</p>`:""}<div class="list">`+(L.length?L.slice(0,S.lim).map(p=>`<button class="row ${S.pd&&S.pd.id===p.id?"on":""}" data-pe="${p.id}"><span class="a">${esc(p.name)} ${lineTag(p.line)}</span><span class="r">${oc[p.id]||0} 張</span><span class="s">${p.role}・介紹人：${esc(upName(p.up))}</span><span class="rs">${p.pay==="不發放"?'<span class="pill p-bad">不發放</span>':""}${dn[p.id]?` 下線 ${dn[p.id]}`:""}</span></button>`).join(""):'<div class="empty">沒有符合的人。</div>')+"</div>";
  if(L.length>S.lim)h+='<button class="more" data-more="1">再看更多</button>';}
  h+=`${HS("變更紀錄")}`+(S.plog.length?`<div class="card pe-lg">${S.plog.slice(0,12).map(x=>`<div>${esc(x.pname)}：${esc(x.what)}<small>${esc(String(x.at).slice(0,16))}・${esc(x.by)}${x.before?"・"+esc(x.before):""}${x.after?"・"+esc(x.after):""}</small></div>`).join("")}</div>`:'<p class="cap">還沒有變更。</p>');
  h+=`<details class="card" style="margin-top:12px" ${S.rel?"open":""}><summary><b>批次匯入關係鏈總表</b>（剛開始建檔或大量更新才用）</summary>${relCard()}</details>`;
@@ -961,8 +973,8 @@ function foldInit(){document.querySelectorAll("select[data-fold]:not([data-fd])"
  sel.style.display="none";sel.after(b);sel.addEventListener("change",()=>lab(sel.selectedOptions[0]));
  b.addEventListener("click",e=>{e.preventDefault();if(FP&&FP.btn===b)foldClose();else foldOpen(sel,b)})})}
 function foldOpen(sel,btn){foldClose();const pop=document.createElement("div"),r=btn.getBoundingClientRect(),gs=[...sel.querySelectorAll("optgroup")],cur=sel.selectedOptions[0];
- const op=gs.find(g=>g.contains(cur))||gs[0];pop.className="fsp";pop.setAttribute("role","listbox");
- const item=o=>{const x=document.createElement("button");x.type="button";x.className="fso"+(o===cur?" on":"");x.setAttribute("role","option");x.setAttribute("aria-selected",o===cur);x.textContent=o.textContent;x.onclick=()=>{sel.value=o.value;foldClose(1);sel.dispatchEvent(new Event("change",{bubbles:true}))};return x};
+ const isOn=o=>o.dataset.on===undefined?o===cur:o.dataset.on==="1",op=gs.find(g=>[...g.children].some(isOn))||gs[0];pop.className="fsp";pop.setAttribute("role","listbox");
+ const item=o=>{const x=document.createElement("button");x.type="button";x.className="fso"+(isOn(o)?" on":"");x.setAttribute("role","option");x.setAttribute("aria-selected",isOn(o));x.textContent=o.textContent;x.onclick=()=>{sel.value=o.value;foldClose(1);sel.dispatchEvent(new Event("change",{bubbles:true}))};return x};
  [...sel.children].forEach(c=>{if(c.tagName==="OPTION"){pop.append(item(c));return}
   const h=document.createElement("button"),box=document.createElement("div");h.type="button";h.className="fsg";h.innerHTML=`${CHV}<span>${esc(c.label)}</span><small>${[...c.children].filter(x=>!/^\d{4}$/.test(x.value)).length} 項</small>`;box.append(...[...c.children].map(item));
   const set=v=>{h.setAttribute("aria-expanded",v);box.hidden=!v};set(c===op);c.fset=set;h.onclick=()=>{const v=box.hidden;gs.forEach(g=>g.fset(false));set(v);h.scrollIntoView({block:"nearest"});if(v&&box.lastChild)pop.scrollTop=Math.max(0,h.offsetTop-6)};pop.append(h,box)});
@@ -1107,7 +1119,7 @@ function render(){
 function dlg(t,h){$("#dlgt").textContent=t;$("#dlgb").innerHTML=h;if(!$("#dlg").open)$("#dlg").showModal()}
 /* ───────── 事件 ───────── */
 document.addEventListener("click",e=>{
- const t=e.target.closest("[data-bf],[data-bank],[data-pdel],[data-pdelok],[data-dupr],[data-mode],[data-lrole],[data-login],[data-logout],[data-who-me],[data-page],[data-mst],[data-per],[data-who],[data-ord],[data-st],[data-more],[data-rules],[data-sample],[data-apply],[data-cancelimp],[data-seenames],[data-toggle],[data-addacct],[data-relsample],[data-relapply],[data-relcancel],[data-eff],[data-wp],[data-wf],[data-pe],[data-pnew],[data-pf],[data-psave],[data-pok],[data-pback],[data-pcancel],[data-peff],[data-pacc-add],[data-pacc-del],[data-wpay],[data-whold],[data-wholdok],[data-wreset],[data-wvis],[data-wall],[data-menu],[data-navc],[data-gfold],[data-pexp],[data-wv],[data-wm],[data-pv],[data-ovm],[data-ppv],[data-tog],[data-tall],[data-sync],[data-note],[data-resetpw],[data-chpw],[data-getlog],[data-relbasis],[data-sleave],[data-sdelal],[data-saddal],[data-snew],[data-snewfrom],[data-smap],[data-sopen],[data-sf],[data-relonly],[data-sren],[data-monall],[data-yr]");
+ const t=e.target.closest("[data-foff],[data-bank],[data-pdel],[data-pdelok],[data-dupr],[data-mode],[data-lrole],[data-login],[data-logout],[data-who-me],[data-page],[data-mst],[data-per],[data-who],[data-ord],[data-st],[data-more],[data-rules],[data-sample],[data-apply],[data-cancelimp],[data-seenames],[data-toggle],[data-addacct],[data-relsample],[data-relapply],[data-relcancel],[data-eff],[data-wp],[data-pe],[data-pnew],[data-psave],[data-pok],[data-pback],[data-pcancel],[data-peff],[data-pacc-add],[data-pacc-del],[data-wpay],[data-whold],[data-wholdok],[data-wreset],[data-wvis],[data-wall],[data-menu],[data-navc],[data-gfold],[data-pexp],[data-wv],[data-wm],[data-pv],[data-ovm],[data-ppv],[data-tog],[data-tall],[data-sync],[data-note],[data-resetpw],[data-chpw],[data-getlog],[data-relbasis],[data-sleave],[data-sdelal],[data-saddal],[data-snew],[data-snewfrom],[data-smap],[data-sopen],[data-sf],[data-relonly],[data-sren],[data-monall],[data-yr]");
  if(!t){if(e.target.id==="scrim"||e.target.id==="dclose")closeD();return}
  const d=t.dataset;if(t.closest("#dlg")&&(d.page||d.sync||d.logout))$("#dlg").close();
  if(d.mode){S.pref=d.mode;render()}
@@ -1120,10 +1132,10 @@ document.addEventListener("click",e=>{
  else if(d.whoMe!==undefined){dlg("我的帳號",`<p>${esc(S.user.name)}　${roleBadge(S.user.role)}　<span class="mute">帳號 ${esc(S.user.id)}</span></p><table class="px"><tr><th></th><th>${isA()?"你":"管理端"}</th><th>${S.user.role==="sales"?"你":"業務端"}</th></tr>${PERM.map(r=>`<tr><td>${r[0]}</td><td class="y">${r[1]}</td><td class="${r[2]==="—"?"n":""}">${typeof r[2]==="function"?r[2]():r[2]}</td></tr>`).join("")}</table><h3 style="margin-top:14px">改我的密碼</h3><div class="f" style="margin-top:6px"><input id="opw" type="password" placeholder="目前密碼"><input id="npw2" type="password" placeholder="新密碼（至少 6 碼）"></div><button class="btn pri" style="margin-top:8px" data-chpw="1">改密碼</button>`)}
  else if(d.chpw){const o=$("#opw").value,n=$("#npw2").value;if(n.length<6){toast("新密碼至少 6 碼");return}api("changePass",{old:o,pass:n}).then(()=>{$("#dlg").close();toast("密碼已更新")}).catch(e=>toast(e.message))}
  else if(d.resetpw){dlg("改密碼："+d.resetpw,`<p class="cap">改完後，這個帳號在其他裝置要重新登入。</p><div class="f" style="margin-top:6px"><input id="rpw" type="text" placeholder="新密碼（至少 6 碼）" autocomplete="off"><button class="btn pri" id="rpwok">確定</button></div>`);$("#rpwok").onclick=()=>{const p=$("#rpw").value;if(p.length<6){toast("密碼至少 6 碼");return}$("#dlg").close();save("resetPass",{id:d.resetpw,pass:p},"密碼已更新")}}
- else if(d.page){if(d.page==="log"){S.log=null;getLog()}S.page=d.page;S.q="";S.st="all";S.mon="all";S.lim=30;S.imp=d.page==="import"?S.imp:null;S.rel=d.page==="import"?S.rel:null;closeD();render()}
+ else if(d.page){if(d.page==="log"){S.log=null;getLog()}S.page=d.page;S.q="";S.F={};S.st="all";S.mon="all";S.lim=30;S.imp=d.page==="import"?S.imp:null;S.rel=d.page==="import"?S.rel:null;closeD();render()}
  else if(d.mst){const[m,k]=d.mst.split("|");S.mon=m;S.st=k;S.lim=30;render()}
  else if(d.gfold){S.gfold[d.gfold]=!S.gfold[d.gfold];try{localStorage.setItem("shy_gfold",JSON.stringify(S.gfold))}catch(e){}render()}
- else if(d.wv){S.wv=d.wv;S.lim=30;S.who=null;closeD();render()}
+ else if(d.wv){S.wv=d.wv;S.F.pay="";S.lim=30;S.who=null;closeD();render()}
  else if(d.wm){S.wv="mo";S.wm=d.wm;S.lim=30;render()}
  else if(d.navc){S.navc=!S.navc;try{localStorage.setItem("shy_navc",S.navc?"1":"0")}catch(e){}render()}
  else if(d.pv){S.pv=d.pv;S.per=d.pv==="st"?"now":S.per;S.who=null;S.lim=30;closeD();render()}
@@ -1143,8 +1155,7 @@ document.addEventListener("click",e=>{
 <h3>⑤ 發放與錢包</h3><ul><li>應發＝已完成、未取消合約的分潤；未發＝未完成、未取消合約的分潤。</li><li>發放月＝完成月＋${CFG.lag} 個月。「${+NOW_PAY.slice(5)} 月要付」＝前一個月完成的合約。</li><li><b>已實現錢包</b>：發放月已到（${+NOW_PAY.slice(5)} 月）、還沒匯款的金額。<b>未實現錢包</b>：已完成，但發放月還沒到。<b>預計</b>：合約還沒完成，不進錢包。</li><li>管理端可以對每個人標記「已匯款」或「暫不發放」；暫不發放的金額自動算進下個月的已實現錢包。開始用系統之前的月份，視為已發放。</li><li>錢包是否對本人顯示，由管理端用開關決定，預設不顯示。</li></ul>
 <h3>⑥ 仍待客戶確認</h3><ul><li>加碼折扣 3,000／6,000 元、總租金打折進位。</li><li>總表找不到下單人、同名或電話對到別人的訂單。</li><li>純客人當介紹人的發放方式（P0307、P0304 未回覆）；P0121／P0191／P0305 與總表衝突。</li><li>人員設定：P0115／P0306 改身分起算日、3 間掛在非經銷商底下的公司；吳皓恩（P0177）與李姬靜（P0185）是否同一人。</li><li>已發放後才退件或取消，要不要扣回；每月幾號發、「已匯款」由誰標記。</li><li>2025 年以前訂單 376 份是否納入（目前不納入）。</li></ul>`);
  else if(d.wp)walletDetail(d.wp);
- else if(d.wf){S.wf=d.wf;S.lim=30;render()}
- else if(d.bf){S.bf=!S.bf;S.lim=30;render()}
+ else if(d.foff){S.F[d.foff]="";S.lim=30;render()}
  else if(d.bank){const id=d.bank,p=people[id],on=!bankOk(p),form=S.pd&&S.pd.id===id&&$("#pname");if(form)readForm();p.bank=on?"Y":"N";if(form){formStep();render()}else walletDetail(id);save("setBank",{pids:[id],given:on},p.name+(on?" 已給匯款資料":" 改為未給匯款資料"))}
  else if(d.pdel){const id=d.pdel,p=people[id],ac=Object.keys(ACC).filter(k=>ACC[k]===id);dlg("刪除 "+p.name+"（"+id+"）",`<p class="cap">${p.role}・介紹人：${esc(upName(p.up))}</p><p class="cap">刪除後不能復原。不影響任何訂單和分潤。${ac.length?"他的 "+ac.length+" 個下單帳戶會一起移除。":""}</p><div class="wctl"><button class="btn" style="color:var(--bad)" data-pdelok="${id}">確定刪除</button></div>`)}
  else if(d.pdelok){const id=d.pdelok,n=people[id].name;t.disabled=true;$("#dlg").close();save("delPerson",{id},"已刪除 "+n+"（"+id+"）").then(ok=>{if(ok){S.pd=null;closeD();render()}})}
@@ -1157,7 +1168,6 @@ document.addEventListener("click",e=>{
  else if(d.pe)openPerson(d.pe);
  else if(d.pexp)exportChain();
  else if(d.pnew)openPerson(null,d.pname||"");
- else if(d.pf){S.pf=d.pf;S.lim=30;render()}
  else if(d.pcancel){closeD()}
  else if(d.paccAdd){readForm();const v=norm($("#pacc").value);if(v&&!S.pd.accs.includes(v))S.pd.accs.push(v);S.pd.err="";formStep()}
  else if(d.paccDel){readForm();S.pd.accs=S.pd.accs.filter(k=>k!==d.paccDel);formStep()}
@@ -1202,7 +1212,10 @@ document.addEventListener("compositionstart",()=>{IME=true});
 document.addEventListener("compositionend",e=>{IME=false;const w=imeWait;imeWait=false;if(e.target.id==="q")doSearch(e.target);else if(w)render()});
 document.addEventListener("input",e=>{if(e.target.id==="q"&&!IME&&!e.isComposing)doSearch(e.target)});
 document.addEventListener("change",e=>{const t=e.target;
- if(t.id==="mon"){S.mon=t.value==="close"?"all":t.value;S.lim=30;render()}
+ if(t.id==="flt"){const i=t.value.indexOf("="),k=t.value.slice(0,i),v=t.value.slice(i+1);if(i<0)S.F={};else S.F[k]=S.F[k]===v?"":v;S.lim=30;render()}
+ else if(t.id==="perm"){S.per="m:"+t.value;S.who=null;S.lim=30;closeD();render()}
+ else if(t.id==="wmon"){S.wm=t.value;S.F.pay="";S.lim=30;render()}
+ else if(t.id==="mon"){S.mon=t.value==="close"?"all":t.value;S.lim=30;render()}
   else if(t.id==="seedf"&&t.files[0])seedFrom(t.files[0]);
  else if(t.id==="file"&&t.files[0])readFile(t.files[0]);
  else if(t.id==="relfile"&&t.files[0])readRel(t.files[0]);
